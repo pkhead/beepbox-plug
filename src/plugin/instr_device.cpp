@@ -6,6 +6,7 @@
 using namespace bbxplug;
 
 #define EFFECT_MODULE(NAME) (MODULE_##NAME - MODULE_FIRST_EFFECT)
+#define EFFECT_CONTROL_IDX(NAME) EFFECT_CONTROL_PARAM_ENABLE_##NAME
 
 static bbxs_synth_type_e synth_type_values[BBXS_SYNTH_COUNT] = {
     BBXS_SYNTH_CHIP,      BBXS_SYNTH_PULSE_WIDTH,   BBXS_SYNTH_SUPERSAW,
@@ -387,18 +388,20 @@ void instr_device::init_params() {
             continue;
 
             // add associated effect enable control param if it exists
-#define HANDLE_CONTROL_PARAM(NAME, IDX)                                        \
+#define HANDLE_CONTROL_PARAM(NAME)                                             \
     case MODULE_##NAME:                                                        \
-        PARAM(CTL(EFFECT, ENABLE_##NAME), &effect_control_param_info[IDX],     \
-              {param_cookie::TYPE_BOOL, &enabled_effects[efi]});      \
+        PARAM(CTL(EFFECT, ENABLE_##NAME),                                      \
+              &effect_control_param_info[EFFECT_CONTROL_IDX(NAME)],            \
+              {param_cookie::TYPE_BOOL,                                        \
+               &enabled_effects[EFFECT_CONTROL_IDX(NAME)]});                   \
         break
 
         switch (module_index) {
-            HANDLE_CONTROL_PARAM(DISTORTION, 0);
-            HANDLE_CONTROL_PARAM(BITCRUSHER, 1);
-            HANDLE_CONTROL_PARAM(CHORUS, 2);
-            HANDLE_CONTROL_PARAM(ECHO, 3);
-            HANDLE_CONTROL_PARAM(REVERB, 4);
+            HANDLE_CONTROL_PARAM(DISTORTION);
+            HANDLE_CONTROL_PARAM(BITCRUSHER);
+            HANDLE_CONTROL_PARAM(CHORUS);
+            HANDLE_CONTROL_PARAM(ECHO);
+            HANDLE_CONTROL_PARAM(REVERB);
         default:
             break;
         }
@@ -564,8 +567,8 @@ clap_process_status instr_device::run(float **output, uint32_t frame_count,
             bbxs_effect_tick(get_effect_module(MODULE_VOLUME), &tick_ctx);
 
 #define TICK_EFFECT(NAME)                                                      \
-    if ((running_effects[EFFECT_MODULE(NAME)] =                                \
-             enabled_effects[EFFECT_MODULE(NAME)]))                            \
+    if ((running_effects[EFFECT_CONTROL_IDX(NAME)] =                           \
+             enabled_effects[EFFECT_CONTROL_IDX(NAME)]))                       \
     bbxs_effect_tick(get_effect_module(MODULE_##NAME), &tick_ctx)
 
             TICK_EFFECT(DISTORTION);
@@ -606,7 +609,7 @@ clap_process_status instr_device::run(float **output, uint32_t frame_count,
     bbxs_effect_run(get_effect_module(MODULE_##NAME), process_block,           \
                     frames_to_process)
 #define RUN_OPT_EFFECT(NAME)                                                   \
-    if (running_effects[EFFECT_MODULE(NAME)]) RUN_EFFECT(NAME)
+    if (running_effects[EFFECT_CONTROL_IDX(NAME)]) RUN_EFFECT(NAME)
 
         // mono effects first
         // distortion, bitcrusher
