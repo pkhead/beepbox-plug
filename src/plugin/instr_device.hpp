@@ -38,6 +38,8 @@ class instr_device : public device {
     bool set_param(param_id id, double value, void *cookie) override;
     bool get_param(param_id id, double *value,
                    const void *cookie) const override;
+    void flush_params(const clap_input_events_t *in,
+                      const clap_output_events_t *out) override;
 
   protected:
     struct voice_data {

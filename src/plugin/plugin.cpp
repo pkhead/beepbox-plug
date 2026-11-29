@@ -44,7 +44,8 @@ bool plugin::init() {
     if (!bbxs_ctx) return false;
 
     instrument = new instr_device(bbxs_ctx);
-    instrument->init(BBXS_SYNTH_CHIP, true);
+    if (!instrument->init(BBXS_SYNTH_CHIP, true))
+        return false;
 
     instrument->clap_host = host;
     instrument->clap_host_params = host_params;
@@ -279,7 +280,7 @@ bool plugin::params_text_to_value(clap_id param_id,
 
 void plugin::params_flush(const clap_input_events_t *in,
                           const clap_output_events_t *out) {
-    // TODO: plugin::params_flush
+    instrument->flush_params(in, out);
 }
 
 //------------------------------------------------------------------------------

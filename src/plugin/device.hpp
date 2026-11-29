@@ -34,6 +34,8 @@ class device {
     virtual bool set_param(param_id id, double value, void *cookie) = 0;
     virtual bool get_param(param_id id, double *value,
                            const void *cookie) const = 0;
+    virtual void flush_params(const clap_input_events_t *in,
+                              const clap_output_events_t *out) {};
 
   protected:
     virtual void process_transport(const clap_event_transport *transport) {};

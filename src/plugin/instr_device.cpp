@@ -936,6 +936,24 @@ void instr_device::process_transport(const clap_event_transport_t *ev) {
     this->is_playing = is_playing;
 }
 
+void instr_device::flush_params(const clap_input_events_t *in,
+                                const clap_output_events_t *out) {
+    uint32_t event_count = in->size(in);
+    for (uint32_t evi = 0; evi < event_count; evi++) {
+        const clap_event_header_t *ev_header = in->get(in, evi);
+        if (ev_header->space_id != CLAP_CORE_EVENT_SPACE_ID) continue;
+
+        switch (ev_header->type) {
+        case CLAP_EVENT_PARAM_VALUE: {
+            auto ev = (const clap_event_param_value_t *)ev_header;
+            set_param(ev->param_id, ev->value, ev->cookie);
+
+            break;
+        }
+        }
+    }
+}
+
 //------------------------------------------------------------------------------
 // voice handling
 //------------------------------------------------------------------------------
