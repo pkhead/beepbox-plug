@@ -84,30 +84,7 @@ bool instr_device::activate(double sample_rate, uint32_t max_frames_count) {
     assert(clap_host);
     assert(clap_host_params);
 
-    // load new instrument type when requested
-    if (new_type_index != type_index && synth) {
-        bbxs_synth_type_e new_type = synth_type_values[new_type_index];
-        assert(new_type != -1);
-        if (new_type == -1) return false;
-
-        type_index = new_type_index;
-        type = new_type;
-
-        bbxs_synth_s *new_synth = bbxs_synth_new(bbxs_ctx, new_type);
-        if (!new_synth) return false;
-
-        // if (!copy_synth_config(instr->synth, new_synth))
-        //     return false;
-
-        bbxs_synth_destroy(synth);
-        synth = new_synth;
-
-        need_param_rescan.store(true);
-
-        if (clap_host) clap_host->request_callback(clap_host);
-
-        frames_until_next_tick = 0;
-    }
+    if (!commit_type_switch()) return false;
 
     this->sample_rate = sample_rate;
     bbxs_synth_set_sample_rate(synth, sample_rate);
@@ -191,16 +168,37 @@ bool instr_device::get_param(param_id id, double *value,
     return param_cookie_get(cookie, id, value);
 }
 
-void instr_device::on_main_thread() {
-    assert(clap_host);
-    assert(clap_host_params);
-
-    if (need_param_rescan.exchange(false) && clap_host_params) {
-        clap_host_params->rescan(clap_host, CLAP_PARAM_RESCAN_ALL);
-    }
-}
-
 void instr_device::set_effect_active(bbxs_effect_type_e effect, bool value) {}
+
+bool instr_device::commit_type_switch() {
+    // load new instrument type when requested
+    if (new_type_index != type_index && synth) {
+        bbxs_synth_type_e new_type = synth_type_values[new_type_index];
+        assert(new_type != -1);
+        if (new_type == -1) return false;
+
+        type_index = new_type_index;
+        type = new_type;
+
+        bbxs_synth_s *new_synth = bbxs_synth_new(bbxs_ctx, new_type);
+        if (!new_synth) return false;
+
+        if (!copy_synth_config(synth, new_synth)) return false;
+
+        bbxs_synth_destroy(synth);
+        synth = new_synth;
+
+        init_params();
+
+        if (clap_host_params) {
+            clap_host_params->rescan(clap_host, CLAP_PARAM_RESCAN_ALL);
+        }
+
+        frames_until_next_tick = 0;
+    }
+
+    return true;
+}
 
 //------------------------------------------------------------------------------
 // parameter setup
@@ -439,23 +437,23 @@ bool instr_device::param_cookie_set(const param_cookie *cookie, param_id id,
 
     case param_cookie::TYPE_BBXS_SYNTH_PARAM_DOUBLE:
         local_index = id & PARAM_LOCAL_INDEX_MASK;
-        return bbxs_synth_set_param_double((bbxs_synth_s *)cookie->userdata,
-                                           (uint32_t)local_index, value);
+        return !bbxs_synth_set_param_double((bbxs_synth_s *)cookie->userdata,
+                                            (uint32_t)local_index, value);
 
     case param_cookie::TYPE_BBXS_SYNTH_PARAM_INT:
         local_index = id & PARAM_LOCAL_INDEX_MASK;
-        return bbxs_synth_set_param_int((bbxs_synth_s *)cookie->userdata,
-                                        (uint32_t)local_index, (int)value);
+        return !bbxs_synth_set_param_int((bbxs_synth_s *)cookie->userdata,
+                                         (uint32_t)local_index, (int)value);
 
     case param_cookie::TYPE_BBXS_EFFECT_PARAM_DOUBLE:
         local_index = id & PARAM_LOCAL_INDEX_MASK;
-        return bbxs_effect_set_param_double((bbxs_effect_s *)cookie->userdata,
-                                            (uint32_t)local_index, value);
+        return !bbxs_effect_set_param_double((bbxs_effect_s *)cookie->userdata,
+                                             (uint32_t)local_index, value);
 
     case param_cookie::TYPE_BBXS_EFFECT_PARAM_INT:
         local_index = id & PARAM_LOCAL_INDEX_MASK;
-        return bbxs_effect_set_param_int((bbxs_effect_s *)cookie->userdata,
-                                         (uint32_t)local_index, (int)value);
+        return !bbxs_effect_set_param_int((bbxs_effect_s *)cookie->userdata,
+                                          (uint32_t)local_index, (int)value);
     }
 
     assert(0);
@@ -482,26 +480,26 @@ bool instr_device::param_cookie_get(const param_cookie *cookie, param_id id,
 
     case param_cookie::TYPE_BBXS_SYNTH_PARAM_DOUBLE:
         local_index = id & PARAM_LOCAL_INDEX_MASK;
-        return bbxs_synth_get_param_double((bbxs_synth_s *)cookie->userdata,
-                                           (uint32_t)local_index, value);
+        return !bbxs_synth_get_param_double((bbxs_synth_s *)cookie->userdata,
+                                            (uint32_t)local_index, value);
 
     case param_cookie::TYPE_BBXS_SYNTH_PARAM_INT:
         local_index = id & PARAM_LOCAL_INDEX_MASK;
-        s = bbxs_synth_get_param_int((bbxs_synth_s *)cookie->userdata,
-                                     (uint32_t)local_index, &ivalue);
+        s = !bbxs_synth_get_param_int((bbxs_synth_s *)cookie->userdata,
+                                      (uint32_t)local_index, &ivalue);
         if (!s) return false;
         *value = (double)ivalue;
         return true;
 
     case param_cookie::TYPE_BBXS_EFFECT_PARAM_DOUBLE:
         local_index = id & PARAM_LOCAL_INDEX_MASK;
-        return bbxs_effect_get_param_double((bbxs_effect_s *)cookie->userdata,
-                                            (uint32_t)local_index, value);
+        return !bbxs_effect_get_param_double((bbxs_effect_s *)cookie->userdata,
+                                             (uint32_t)local_index, value);
 
     case param_cookie::TYPE_BBXS_EFFECT_PARAM_INT:
         local_index = id & PARAM_LOCAL_INDEX_MASK;
-        s = bbxs_effect_get_param_int((bbxs_effect_s *)cookie->userdata,
-                                      (uint32_t)local_index, &ivalue);
+        s = !bbxs_effect_get_param_int((bbxs_effect_s *)cookie->userdata,
+                                       (uint32_t)local_index, &ivalue);
         if (!s) return false;
         *value = (double)ivalue;
         return true;
@@ -509,6 +507,167 @@ bool instr_device::param_cookie_get(const param_cookie *cookie, param_id id,
 
     assert(0);
     return false;
+}
+
+//------------------------------------------------------------------------------
+// copy_synth_config
+//------------------------------------------------------------------------------
+
+static bool get_synth_unison(const bbxs_synth_s *syn, int *value) {
+    bool s;
+    switch (bbxs_synth_type(syn)) {
+    case BBXS_SYNTH_CHIP:
+        if (!value) return true;
+        s = bbxs_synth_get_param_int(syn, BBXS_CHIP_PARAM_UNISON, value);
+        break;
+    case BBXS_SYNTH_CUSTOM_CHIP:
+        if (!value) return true;
+        s = bbxs_synth_get_param_int(syn, BBXS_CUSTOM_CHIP_PARAM_UNISON, value);
+        break;
+    case BBXS_SYNTH_HARMONICS:
+        if (!value) return true;
+        s = bbxs_synth_get_param_int(syn, BBXS_HARMONICS_PARAM_UNISON, value);
+        break;
+    case BBXS_SYNTH_PICKED_STRING:
+        if (!value) return true;
+        s = bbxs_synth_get_param_int(syn, BBXS_PICKED_STRING_PARAM_UNISON,
+                                     value);
+        break;
+    case BBXS_SYNTH_NOISE:
+        if (!value) return true;
+        s = bbxs_synth_get_param_int(syn, BBXS_NOISE_PARAM_UNISON, value);
+        break;
+
+    default:
+        return false;
+    }
+
+    return s == 0;
+}
+
+static bool set_synth_unison(bbxs_synth_s *syn, int value) {
+    bool s;
+    switch (bbxs_synth_type(syn)) {
+    case BBXS_SYNTH_CHIP:
+        s = bbxs_synth_set_param_int(syn, BBXS_CHIP_PARAM_UNISON, value);
+        break;
+    case BBXS_SYNTH_CUSTOM_CHIP:
+        s = bbxs_synth_set_param_int(syn, BBXS_CUSTOM_CHIP_PARAM_UNISON, value);
+        break;
+    case BBXS_SYNTH_HARMONICS:
+        s = bbxs_synth_set_param_int(syn, BBXS_HARMONICS_PARAM_UNISON, value);
+        break;
+    case BBXS_SYNTH_PICKED_STRING:
+        s = bbxs_synth_set_param_int(syn, BBXS_PICKED_STRING_PARAM_UNISON,
+                                     value);
+        break;
+    case BBXS_SYNTH_NOISE:
+        s = bbxs_synth_set_param_int(syn, BBXS_NOISE_PARAM_UNISON, value);
+        break;
+
+    default:
+        return false;
+    }
+
+    return s == 0;
+}
+
+bool instr_device::copy_synth_config(const bbxs_synth_s *src,
+                                     bbxs_synth_s *dst) {
+    bbxs_synth_type_e src_type = bbxs_synth_type(src);
+    bbxs_synth_type_e dst_type = bbxs_synth_type(dst);
+
+    // copy base parameters
+    for (uint32_t i = 0; i < BBXS_BASE_PARAM_COUNT; ++i) {
+        double v;
+        if (bbxs_synth_get_param_double(src, i, &v)) return false;
+
+        if (bbxs_synth_set_param_double(dst, i, v)) return false;
+    }
+
+    // retain unison parameter
+    int src_unison;
+    if (get_synth_unison(src, &src_unison) && get_synth_unison(dst, NULL))
+        set_synth_unison(dst, src_unison);
+
+    // retain harmonics data between harmonic and picked string instrument types
+    if ((src_type == BBXS_SYNTH_HARMONICS &&
+         dst_type == BBXS_SYNTH_PICKED_STRING)) {
+        for (int i = 0; i < BBXS_HARMONICS_CONTROL_COUNT; ++i) {
+            int v;
+            int s = bbxs_synth_get_param_int(
+                src, BBXS_HARMONICS_PARAM_CONTROL_FIRST + i, &v);
+
+            assert(s == 0);
+            if (s != 0) return false;
+
+            s = bbxs_synth_set_param_int(
+                dst, BBXS_PICKED_STRING_PARAM_CONTROL_FIRST + i, v);
+
+            assert(s == 0);
+            if (s != 0) return false;
+        }
+    } else if ((src_type == BBXS_SYNTH_PICKED_STRING &&
+                dst_type == BBXS_SYNTH_HARMONICS)) {
+        for (int i = 0; i < BBXS_HARMONICS_CONTROL_COUNT; ++i) {
+            int v;
+            int s = bbxs_synth_get_param_int(
+                src, BBXS_PICKED_STRING_PARAM_CONTROL_FIRST + i, &v);
+
+            assert(s == 0);
+            if (s != 0) return false;
+
+            s = bbxs_synth_set_param_int(
+                dst, BBXS_HARMONICS_PARAM_CONTROL_FIRST + i, v);
+
+            assert(s == 0);
+            if (s != 0) return false;
+        }
+    }
+
+    // copy compatible envelope data
+    const bbxs_envelope_s *src_envelopes =
+        bbxs_synth_get_envelope((bbxs_synth_s *)src, 0);
+
+    // get both src and dst envelope targets. voice effect targets are
+    // not included in the list, so i need to determine if it's a generator
+    // envelope target by seeing if it's in the source target list.
+    int src_env_target_count;
+    const bbxs_envelope_compute_index_e *src_env_targets =
+        bbxs_synth_envelope_targets(src_type, &src_env_target_count);
+
+    int dst_env_target_count;
+    const bbxs_envelope_compute_index_e *dst_env_targets =
+        bbxs_synth_envelope_targets(dst_type, &dst_env_target_count);
+
+    for (uint8_t i = 0; i < bbxs_synth_envelope_count(src); ++i) {
+        const bbxs_envelope_s *src_envelope = src_envelopes + i;
+        bbxs_envelope_s *dst_envelope = bbxs_synth_add_envelope(dst);
+        *dst_envelope = *src_envelope;
+
+        bool is_src_target = false;
+        bool is_dst_target = false;
+
+        for (int i = 0; i < src_env_target_count; ++i) {
+            if (src_env_targets[i] == src_envelope->index) {
+                is_src_target = true;
+                break;
+            }
+        }
+
+        for (int i = 0; i < dst_env_target_count; ++i) {
+            if (dst_env_targets[i] == src_envelope->index) {
+                is_dst_target = true;
+                break;
+            }
+        }
+
+        if (is_src_target && !is_dst_target) {
+            dst_envelope->index = BBXS_ENV_INDEX_NONE;
+        }
+    }
+
+    return true;
 }
 
 //------------------------------------------------------------------------------

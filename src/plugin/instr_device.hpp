@@ -23,7 +23,6 @@ class instr_device : public device {
 
     bool init(bbxs_synth_type_e type, bool enable_switching);
 
-    void on_main_thread() override;
     void *get_bbxs_object() const override;
 
     bool activate(double sample_rate, uint32_t max_frames_count) override;
@@ -85,7 +84,6 @@ class instr_device : public device {
     double bpm = 150.0;
     double cur_beat = 0.0;
     bool is_playing = false;
-    std::atomic_bool need_param_rescan = false;
 
     double gain = 0.0;
     bool tempo_use_override = false;
@@ -130,6 +128,8 @@ class instr_device : public device {
                                  double value);
     static bool param_cookie_get(const param_cookie *cookie, param_id id,
                                  double *value);
+    static bool copy_synth_config(const bbxs_synth_s *src, bbxs_synth_s *dst);
+
     void init_params();
 
     inline bbxs_effect_s *
@@ -153,5 +153,7 @@ class instr_device : public device {
                                    int16_t channel, int16_t port_index,
                                    int16_t key);
     static void bbxs_voice_end_cb(bbxs_synth_s *inst, bbxs_voice_id id);
+
+    bool commit_type_switch();
 };
 } // namespace bbxplug
