@@ -5,7 +5,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-
+#include <plugwin/window.hpp>
 
 #ifdef _MSC_VER
 #    define strncpy(DEST, SRC, LEN) strcpy_s(DEST, LEN, SRC)
@@ -299,6 +299,132 @@ bool plugin::context_menu_populate(const clap_context_menu_target_t *target,
 
 bool plugin::context_menu_perform(const clap_context_menu_target_t *target,
                                   clap_id action_id) {
+    return true;
+}
+
+//------------------------------------------------------------------------------
+// gui
+//------------------------------------------------------------------------------
+bool plugin::gui_is_api_supported(const char *api, bool is_floating) {
+#ifdef PLUGWIN_API_WIN32
+    return !strcmp(api, CLAP_WINDOW_API_WIN32);
+#elif defined(PLUGWIN_API_COCOA)
+    return !strcmp(api, CLAP_WINDOW_API_COCOA);
+#elif defined(PLUGWIN_API_X11)
+    return !strcmp(api, CLAP_WINDOW_API_X11);
+#else
+#    error "No graphics API chosen"
+#endif
+}
+
+bool plugin::gui_get_preferred_api(const char **api, bool *is_floating) {
+#ifdef PLUGWIN_API_WIN32
+    *api = CLAP_WINDOW_API_WIN32;
+#elif defined(PLUGWIN_API_COCOA)
+    *api = CLAP_WINDOW_API_COCOA;
+#elif defined(PLUGWIN_API_X11)
+    *api = CLAP_WINDOW_API_X11;
+#else
+#    error "No graphics API chosen"
+#endif
+
+    *is_floating = false;
+    return true;
+}
+
+bool plugin::gui_create(const char *api, bool is_floating) {
+    interface = new (std::nothrow)
+        gui::interface(&clap_plugin, host, instrument, bbxs_ctx);
+    return interface != nullptr;
+}
+
+void plugin::gui_destroy() {
+    delete interface;
+    interface = nullptr;
+}
+
+bool plugin::gui_set_scale(double scale) { return false; }
+
+bool plugin::gui_get_size(uint32_t *width, uint32_t *height) {
+    if (!interface) return false;
+    *width = (uint32_t)interface->get_width();
+    *height = (uint32_t)interface->get_height();
+    return true;
+}
+
+bool plugin::gui_can_resize() { return false; }
+
+bool plugin::gui_get_resize_hints(clap_gui_resize_hints_t *hints) {
+    hints->can_resize_horizontally = false;
+    hints->can_resize_vertically = false;
+    hints->aspect_ratio_width = 2;
+    hints->aspect_ratio_height = 3;
+    hints->preserve_aspect_ratio = true;
+    return true;
+}
+
+bool plugin::gui_adjust_size(uint32_t *width, uint32_t *height) {
+    return false;
+}
+
+bool plugin::gui_set_size(uint32_t width, uint32_t height) { return false; }
+
+bool plugin::gui_set_parent(const clap_window_t *window) {
+    if (!interface) return false;
+
+    void *handle;
+#ifdef PLUGWIN_API_WIN32
+    assert(!strcmp(window->api, CLAP_WINDOW_API_WIN32));
+    handle = (void *)window->win32;
+#elif defined(PLUGWIN_API_COCOA)
+    assert(!strcmp(window->api, CLAP_WINDOW_API_COCOA));
+    handle = (void *)window->cocoa;
+#elif defined(PLUGWIN_API_X11)
+    assert(!strcmp(window->api, CLAP_WINDOW_API_X11));
+    handle = (void *)window->x11;
+#else
+#    error "No graphics API chosen"
+#endif
+
+    interface->set_parent(handle);
+    return true;
+}
+
+bool plugin::gui_set_transient(const clap_window_t *window) {
+    if (!interface) return false;
+
+    void *handle;
+#ifdef PLUGWIN_API_WIN32
+    assert(!strcmp(window->api, CLAP_WINDOW_API_WIN32));
+    handle = (void *)window->win32;
+#elif defined(PLUGWIN_API_COCOA)
+    assert(!strcmp(window->api, CLAP_WINDOW_API_COCOA));
+    handle = (void *)window->cocoa;
+#elif defined(PLUGWIN_API_X11)
+    assert(!strcmp(window->api, CLAP_WINDOW_API_X11));
+    handle = (void *)window->x11;
+#else
+#    error "No graphics API chosen"
+#endif
+
+    interface->set_transient_parent(handle);
+    return true;
+}
+
+void plugin::gui_suggest_title(const char *title) {
+    if (!interface) return;
+    interface->set_title(title);
+}
+
+bool plugin::gui_show() {
+    if (!interface) return false;
+    interface->set_visible(true);
+    return true;
+}
+
+bool plugin::gui_hide() {
+    if (!interface) return false;
+    interface->set_visible(false);
     return true;
 }
 

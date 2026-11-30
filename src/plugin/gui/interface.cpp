@@ -224,6 +224,8 @@ interface::interface(const clap_plugin_t *plugin, const clap_host_t *host,
     // gui->control.pluginUserdata = params->userdata;
 }
 
+interface::~interface() {}
+
 void interface::event(plugwin::window_event ev) {
     ImGuiIO &io = ImGui::GetIO();
 

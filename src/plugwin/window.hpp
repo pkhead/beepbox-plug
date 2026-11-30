@@ -3,6 +3,14 @@
 
 #include "gfx.hpp"
 
+#ifdef _WIN32
+#define PLUGWIN_API_WIN32
+#elif defined(__APPLE__)
+#define PLUGWIN_API_COCOA
+#else
+#define PLUGWIN_API_X11
+#endif
+
 namespace plugwin {
 
 enum key {

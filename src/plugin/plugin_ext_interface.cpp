@@ -136,7 +136,7 @@ const void *bbxplug::plugin::get_extension(const char *id) {
     QUERY_EXTENSION(NOTE_PORTS)
     QUERY_EXTENSION(STATE)
     QUERY_EXTENSION(PARAMS)
-    // QUERY_EXTENSION(GUI)
+    QUERY_EXTENSION(GUI)
     // QUERY_EXTENSION(CONTEXT_MENU)
     // QUERY_EXTENSION(TRACK_INFO)
     return nullptr;
