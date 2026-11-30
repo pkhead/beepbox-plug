@@ -1,8 +1,4 @@
-if (PLUGIN_VST3)
-    set(PROJECT_NAME plugin_gui_vst3)
-else()
-    set(PROJECT_NAME plugin_gui)
-endif()
+set(PROJECT_NAME plugwin)
 
 project(${PROJECT_NAME} VERSION ${CMAKE_PROJECT_VERSION})
 
@@ -63,12 +59,8 @@ endif()
 
 # create the library target
 add_library(${PROJECT_NAME} STATIC
-    # log.cpp
-    # gui.cpp
-    # lib_impl.cpp
-    # platform.cpp
-    # plugin_controller.cpp
-    # ${PUGL_SOURCES}
+    window.cpp
+    ${PUGL_SOURCES}
 )
 
 # choose correct gfx_*.cpp graphics backend
@@ -85,19 +77,13 @@ elseif (${GRAPHICS_BACKEND} STREQUAL "gl")
     set(EXTRA_LIBS ${EXTRA_LIBS} ${OPENGL_LIBRARIES})
 endif()
 
-if(PLUGIN_VST3)
-    target_compile_definitions(${PROJECT_NAME} PUBLIC PLUGIN_VST3)
-endif()
-
-target_compile_definitions(${PROJECT_NAME}
-    PRIVATE PUGL_STATIC PLUGIN_VERSION="${PROJECT_VERSION}")
+target_compile_definitions(${PROJECT_NAME} PRIVATE PUGL_STATIC)
 
 set_target_properties(${PROJECT_NAME} PROPERTIES
     LANGUAGE CXX
 )
 target_include_directories(${PROJECT_NAME}
-    PRIVATE ../imgui ../gui_libs ../pugl/include ../clap/include
-    PUBLIC include
+    PRIVATE ../imgui ../pugl/include
 )
 target_link_libraries(${PROJECT_NAME}
     PRIVATE imgui ${EXTRA_LIBS}

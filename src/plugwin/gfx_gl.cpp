@@ -1,17 +1,20 @@
-#include "gfx.hpp"
-#include "pugl/pugl.h"
-
 #include <cassert>
+#include <cstdint>
 #include <cstdio>
-#include <pugl/gl.h>
-#include <imgui/imgui.h>
 #include <imgui/backends/imgui_impl_opengl3.h>
+#include <imgui/imgui.h>
+#include <pugl/gl.h>
 
-void gfx::setupWorld() {}
-void gfx::shutdownWorld() {}
+#include "gfx.hpp"
+#include "window.hpp"
 
-void gfx::setupWindow(platform::Window *window) {
-    PuglView *view = window->puglView;
+using namespace plugwin;
+
+void gfx::setup_world() {}
+void gfx::shutdown_world() {}
+
+void gfx::setup_window(::window *window) {
+    PuglView *view = window->pugl_view;
     puglSetBackend(view, puglGlBackend());
 
     puglSetViewHint(view, PUGL_CONTEXT_VERSION_MAJOR, 3);
@@ -20,20 +23,15 @@ void gfx::setupWindow(platform::Window *window) {
     puglSetViewHint(view, PUGL_SWAP_INTERVAL, 0);
 }
 
-void gfx::realizeWindow(platform::Window *window) {
-    // ImGui_ImplDX11_Init(s_device, s_devcon);
+void gfx::realize_window(::window *window) {
     ImGui_ImplOpenGL3_Init("#version 330 core");
 }
 
-void gfx::shutdownWindow(platform::Window *window) {
-    ImGui_ImplOpenGL3_Shutdown();
-}
+void gfx::shutdown_window(::window *window) { ImGui_ImplOpenGL3_Shutdown(); }
 
-void gfx::beginFrame(platform::Window *window) {
-    ImGui_ImplOpenGL3_NewFrame();
-}
+void gfx::begin_frame(::window *window) { ImGui_ImplOpenGL3_NewFrame(); }
 
-void gfx::endFrame(platform::Window *window) {
+void gfx::end_frame(::window *window) {
     glClearColor(0.f, 0.f, 0.f, 1.f);
     glClear(GL_COLOR_BUFFER_BIT);
     ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
@@ -41,7 +39,7 @@ void gfx::endFrame(platform::Window *window) {
     // buffer swap is done by pugl
 }
 
-gfx::Texture* gfx::createTexture(uint8_t *data, int width, int height) {
+gfx::texture *gfx::create_texture(uint8_t *data, int width, int height) {
     GLuint tex;
     glGenTextures(1, &tex);
     glBindTexture(GL_TEXTURE_2D, tex);
@@ -49,18 +47,19 @@ gfx::Texture* gfx::createTexture(uint8_t *data, int width, int height) {
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, data);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA,
+                 GL_UNSIGNED_BYTE, data);
 
-    return (gfx::Texture*)(size_t)tex;
+    return (gfx::texture *)(uintptr_t)tex;
 }
 
-void gfx::destroyTexture(Texture *texture) {
+void gfx::destroy_texture(gfx::texture *texture) {
     if (texture) {
         GLuint tex = (GLuint)(size_t)texture;
         glDeleteTextures(1, &tex);
     }
 }
 
-ImTextureID gfx::imguiTextureId(Texture *texture) {
-    return (ImTextureID)(size_t)texture;
+ImTextureID gfx::imgui_texture_id(gfx::texture *texture) {
+    return (ImTextureID)(uintptr_t)texture;
 }
