@@ -44,8 +44,6 @@ src/cbeepsynth/TODO.txt
 - synth config simply just copies over param whose IDs are the same. but this
   means that all unison and harmonics parameters need to have the same ID
   (currently they don't). so go do that.
-- maybe rewrite entire plugin to be in C++
-  (better MSVC support and makes project simpler...)
 - "monophonic" control option
 
 [v] [INST] [Ctrl] [Prst] [Pref] [About]
@@ -64,11 +62,6 @@ BUGS:
   check with bitwig studio.
   (...does it? )
 - "arpeggio" chord type seems to be buggy
-
-CPP-REWRITE:
-- enabled_effects and running_effects only for effect modules that can be
-  configured on/off (currently panning, volume, and eq are allocated space but
-  they are no-ops)
 
 NEW STATE LOAD PASSING:
 
