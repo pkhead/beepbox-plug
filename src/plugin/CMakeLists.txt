@@ -4,10 +4,12 @@ project(${PROJECT_NAME} VERSION ${CMAKE_PROJECT_VERSION})
 add_library(${PROJECT_NAME} STATIC
     plugin.cpp
     plugin_ext_interface.cpp
-    
-    audio/params.cpp
+    params.cpp
+
     audio/device.cpp
     audio/instr_device.cpp
+    audio/instr_device_state.cpp
+    audio/instr_device_processing.cpp
 )
 
 target_compile_definitions(${PROJECT_NAME}

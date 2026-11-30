@@ -5,7 +5,7 @@
 
 #include "../system.hpp"
 
-using namespace bbxplug;
+using namespace bbxplug::audio;
 
 clap_process_status device::process(const clap_process_t *process) {
     clap_process_status retval;

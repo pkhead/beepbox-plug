@@ -4,7 +4,7 @@
 #include <clap/clap.h>
 #include <cstdint>
 
-#include "params.hpp"
+#include "../params.hpp"
 
 #define BBXPLUG_LOG_DEBUG(FMT, ...) log(CLAP_LOG_DEBUG, FMT, ##__VA_ARGS__)
 #define BBXPLUG_LOG_INFO(FMT, ...) log(CLAP_LOG_INFO, FMT, ##__VA_ARGS__)
@@ -12,7 +12,7 @@
 #define BBXPLUG_LOG_ERROR(FMT, ...) log(CLAP_LOG_ERROR, FMT, ##__VA_ARGS__)
 #define BBXPLUG_LOG_FATAL(FMT, ...) log(CLAP_LOG_FATAL, FMT, ##__VA_ARGS__)
 
-namespace bbxplug {
+namespace bbxplug::audio {
 
 // A synthesizer or effect device, complete with a parameter list.
 class device {

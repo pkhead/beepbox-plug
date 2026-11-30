@@ -109,7 +109,7 @@ class plugin {
     const clap_host_context_menu_t *host_context_menu;
 
     bbxs_context_s *bbxs_ctx;
-    bbxplug::instr_device *instrument;
+    audio::instr_device *instrument;
 
     // main->audio CLAP event queue
     // (used when loading state)

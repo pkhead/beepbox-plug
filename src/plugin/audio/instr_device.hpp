@@ -8,7 +8,7 @@
 
 #include "device.hpp"
 
-namespace bbxplug {
+namespace bbxplug::audio {
 
 // synth + effect chain
 class instr_device : public device {
@@ -47,7 +47,7 @@ class instr_device : public device {
                    const void *cookie) const override;
     void flush_params(const clap_input_events_t *in,
                       const clap_output_events_t *out) override;
-    
+
     bool save_state(const clap_ostream_t *stream) const override;
     bool load_state(const clap_istream_t *stream) override;
 
@@ -68,8 +68,14 @@ class instr_device : public device {
     };
 
     struct state_load_payload {
-        struct param_data { param_id id; double value; };
-        struct envelope_data { uint8_t index; uint8_t curve_preset; };
+        struct param_data {
+            param_id id;
+            double value;
+        };
+        struct envelope_data {
+            uint8_t index;
+            uint8_t curve_preset;
+        };
 
         std::atomic_bool free;
         uint8_t type;
@@ -98,6 +104,12 @@ class instr_device : public device {
         bool inactive;
         const bbxs_param_info_s *info;
         param_cookie cookie;
+    };
+
+    static constexpr bbxs_synth_type_e synth_type_values[BBXS_SYNTH_COUNT] = {
+        BBXS_SYNTH_CHIP,      BBXS_SYNTH_PULSE_WIDTH,   BBXS_SYNTH_SUPERSAW,
+        BBXS_SYNTH_HARMONICS, BBXS_SYNTH_PICKED_STRING, BBXS_SYNTH_SPECTRUM,
+        BBXS_SYNTH_FM,        BBXS_SYNTH_CUSTOM_CHIP,   BBXS_SYNTH_NOISE,
     };
 
     bbxs_synth_type_e type;
@@ -193,4 +205,4 @@ class instr_device : public device {
     bool apply_state(state_load_payload *state);
     void free_state_load_allocations();
 };
-} // namespace bbxplug
+} // namespace bbxplug::audio

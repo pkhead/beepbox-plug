@@ -45,7 +45,7 @@ bool plugin::init() {
 
     if (!bbxs_ctx) return false;
 
-    instrument = new instr_device(bbxs_ctx);
+    instrument = new audio::instr_device(bbxs_ctx);
     if (!instrument->init(BBXS_SYNTH_CHIP, true)) return false;
 
     instrument->clap_host = host;

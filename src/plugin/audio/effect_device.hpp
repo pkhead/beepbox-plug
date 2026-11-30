@@ -2,7 +2,7 @@
 
 #include "device.hpp"
 
-namespace bbxplug {
+namespace bbxplug::audio {
 
 class effect_device : public device {
   public:
