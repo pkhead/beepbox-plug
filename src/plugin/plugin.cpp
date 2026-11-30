@@ -44,8 +44,7 @@ bool plugin::init() {
     if (!bbxs_ctx) return false;
 
     instrument = new instr_device(bbxs_ctx);
-    if (!instrument->init(BBXS_SYNTH_CHIP, true))
-        return false;
+    if (!instrument->init(BBXS_SYNTH_CHIP, true)) return false;
 
     instrument->clap_host = host;
     instrument->clap_host_params = host_params;
@@ -56,6 +55,13 @@ bool plugin::init() {
 
     if (host_log) {
         // gui_set_log_func(plug->host_log->log, plug->host);
+        const auto inst_log = [](clap_log_severity sev, const char *msg,
+                                 void *ud) {
+            plugin *plug = (plugin *)ud;
+            plug->host_log->log(plug->host, sev, msg);
+        };
+        instrument->set_log_handler(inst_log, this);
+
         bbxs_set_log_func(bbxs_ctx, bpbx_log_cb, this);
     }
 
