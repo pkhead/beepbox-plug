@@ -5,7 +5,7 @@
 #include <clap/clap.h>
 #include <cstdint>
 
-#include "instr_device.hpp"
+#include "audio/instr_device.hpp"
 
 #ifndef _NDEBUG
 #    define PLUGIN_TRACK_MEMORY

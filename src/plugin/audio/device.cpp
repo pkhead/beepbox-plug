@@ -3,8 +3,7 @@
 #include <cstdarg>
 #include <cstdio>
 
-#include "system.hpp"
-
+#include "../system.hpp"
 
 using namespace bbxplug;
 

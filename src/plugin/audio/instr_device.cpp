@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <cstring>
 
-#include "system.hpp"
+#include "../system.hpp"
 
 using namespace bbxplug;
 
