@@ -10,6 +10,9 @@ add_library(${PROJECT_NAME} STATIC
     audio/instr_device.cpp
     audio/instr_device_state.cpp
     audio/instr_device_processing.cpp
+
+    gui/controller.cpp
+    gui/interface.cpp
 )
 
 target_compile_definitions(${PROJECT_NAME}
@@ -19,7 +22,7 @@ set_target_properties(${PROJECT_NAME} PROPERTIES
     LANGUAGE CXX
 )
 target_include_directories(${PROJECT_NAME}
-    PRIVATE ../clap/include
+    PRIVATE ../clap/include ..
     PUBLIC include
 )
 target_link_libraries(${PROJECT_NAME}

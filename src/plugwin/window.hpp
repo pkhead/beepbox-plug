@@ -1,6 +1,5 @@
 #pragma once
 #include <imgui/imgui.h>
-#include <pugl/pugl.h>
 
 #include "gfx.hpp"
 
@@ -153,6 +152,8 @@ struct window_event {
     int y;
 };
 
+struct _window_impl;
+
 class window {
   public:
     window(int width, int height, const char *name);
@@ -163,6 +164,7 @@ class window {
 
     inline int get_width() const { return width; }
     inline int get_height() const { return height; };
+    inline double get_display_scale() const { return display_scale; }
 
     bool set_visible(bool visible);
     bool set_title(const char *title);
@@ -170,24 +172,27 @@ class window {
     bool set_transient_parent(void *parent_handle);
     void request_redraw(int extra_frames = 0);
 
+  protected:
+    ImGuiContext *imgui_ctx = nullptr;
+
   private:
-    PuglView *pugl_view = nullptr;
+    void *platform_handle = nullptr;
     bool is_realized = false;
 
     int width;
     int height;
     double display_scale = 0.0;
 
-    ImGuiContext *imgui_ctx = nullptr;
     gfx::window_data *gfx_data = nullptr;
 
     int redraw_counter = 0;
 
     void setup_graphics();
     void shutdown_graphics();
-    PuglStatus handle_pugl_event(const PuglEvent *raw_event);
+    // PuglStatus handle_pugl_event(const PuglEvent *raw_event);
     bool realize();
 
+    friend struct _window_impl;
     friend void gfx::setup_window(window *window);
     friend void gfx::realize_window(window *window);
     friend void gfx::shutdown_window(window *window);

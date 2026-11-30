@@ -45,12 +45,12 @@ void gfx::shutdown_world() {
 }
 
 void gfx::setup_window(plugwin::window *window) {
-    puglSetBackend(window->pugl_view, puglStubBackend());
+    puglSetBackend((PuglView *)window->platform_handle, puglStubBackend());
 }
 
 void gfx::realize_window(plugwin::window *window) {
     // initialize swapchain/backbuffer
-    PuglView *view = window->pugl_view;
+    PuglView *view = (PuglView *)window->platform_handle;
     gfx::window_data *gfx_data = window->gfx_data = new gfx::window_data{};
 
     HWND hwnd = (HWND)puglGetNativeView(view);

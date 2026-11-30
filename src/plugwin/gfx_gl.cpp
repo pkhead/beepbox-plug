@@ -14,7 +14,7 @@ void gfx::setup_world() {}
 void gfx::shutdown_world() {}
 
 void gfx::setup_window(::window *window) {
-    PuglView *view = window->pugl_view;
+    PuglView *view = (PuglView *)window->platform_handle;
     puglSetBackend(view, puglGlBackend());
 
     puglSetViewHint(view, PUGL_CONTEXT_VERSION_MAJOR, 3);

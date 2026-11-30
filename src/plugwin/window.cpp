@@ -10,7 +10,6 @@
 
 #include "gfx.hpp"
 
-
 #ifdef GFX_D3D11
 #    define WIN32_LEAN_AND_MEAN
 #    ifndef NOMINMAX
@@ -20,7 +19,6 @@
 #    include <dxgi1_2.h>
 #    include <windows.h>
 #    include <windowsx.h>
-
 
 // #pragma comment (lib, "d3d11.lib")
 // #pragma comment (lib, "dxgi.lib")
@@ -48,7 +46,6 @@
 #    include <mutex>
 #    include <thread>
 
-
 static std::thread *ui_update_thread = nullptr;
 static bool stop_update_thread = false;
 static std::mutex thread_mutex;
@@ -64,7 +61,15 @@ static PuglWorld *g_pugl_world;
 static int g_window_count = 0;
 static std::mutex g_window_count_mutex;
 
+#define PUGL_VIEW(WINDOW) (PuglView *)((WINDOW)->platform_handle)
+#define PUGL_VIEW_REF(WINDOW) (PuglView **)(&(WINDOW)->platform_handle)
+
 using namespace plugwin;
+
+struct plugwin::_window_impl {
+    static PuglStatus handle_pugl_event(::window *window,
+                                        const PuglEvent *raw_event);
+};
 
 static void platform_setup() {
     // initialize pugl
@@ -201,29 +206,30 @@ class DebounceHandle {
     ~DebounceHandle() { debounce = false; }
 };
 
-PuglStatus plugwin::window::handle_pugl_event(const PuglEvent *raw_event) {
+PuglStatus _window_impl::handle_pugl_event(::window *window,
+                                           const PuglEvent *raw_event) {
     if (debounce) return PUGL_SUCCESS;
     DebounceHandle _;
     plugwin::window_event event = {};
 
-    if (imgui_ctx) {
-        ImGui::SetCurrentContext(imgui_ctx);
+    if (window->imgui_ctx) {
+        ImGui::SetCurrentContext(window->imgui_ctx);
     }
 
     switch (raw_event->type) {
     case PUGL_REALIZE:
-        setup_graphics();
+        window->setup_graphics();
         break;
 
     case PUGL_UNREALIZE:
-        shutdown_graphics();
+        window->shutdown_graphics();
         break;
 
     case PUGL_MOTION:
         event.type = plugwin::window_event::MOUSE_MOVE;
         event.x = (int)raw_event->motion.x;
         event.y = (int)raw_event->motion.y;
-        this->event(event);
+        window->event(event);
         break;
 
     case PUGL_BUTTON_PRESS:
@@ -231,7 +237,7 @@ PuglStatus plugwin::window::handle_pugl_event(const PuglEvent *raw_event) {
         event.button = raw_event->button.button;
         event.x = raw_event->button.x;
         event.y = raw_event->button.y;
-        this->event(event);
+        window->event(event);
         break;
 
     case PUGL_BUTTON_RELEASE:
@@ -239,59 +245,59 @@ PuglStatus plugwin::window::handle_pugl_event(const PuglEvent *raw_event) {
         event.button = raw_event->button.button;
         event.x = raw_event->button.x;
         event.y = raw_event->button.y;
-        this->event(event);
+        window->event(event);
         break;
 
     case PUGL_SCROLL:
         event.type = plugwin::window_event::MOUSE_WHEEL;
         event.x = (int)raw_event->scroll.dx;
         event.y = (int)raw_event->scroll.dy;
-        this->event(event);
+        window->event(event);
         break;
 
     case PUGL_KEY_PRESS:
         event.type = plugwin::window_event::KEY_DOWN;
         event.key = pugl_key(raw_event->key.key);
 
-        if (event.key != plugwin::KEY_NONE) this->event(event);
+        if (event.key != plugwin::KEY_NONE) window->event(event);
         break;
 
     case PUGL_KEY_RELEASE:
         event.type = plugwin::window_event::KEY_UP;
         event.key = pugl_key(raw_event->key.key);
 
-        if (event.key != plugwin::KEY_NONE) this->event(event);
+        if (event.key != plugwin::KEY_NONE) window->event(event);
         break;
 
     case PUGL_TIMER:
         if (raw_event->timer.id == 0) {
             event.type = plugwin::window_event::IDLE;
-            this->event(event);
+            window->event(event);
         }
         break;
 
     case PUGL_EXPOSE: {
-        for (int i = 0; i <= redraw_counter; i++) {
+        for (int i = 0; i <= window->redraw_counter; i++) {
             // call ImGui new frame
-            gfx::begin_frame(this);
+            gfx::begin_frame(window);
 
-            double scale_fac = (float)display_scale;
+            double scale_fac = (float)window->display_scale;
 
             ImGuiIO &io = ImGui::GetIO();
-            io.DisplaySize.x = width;
-            io.DisplaySize.y = height;
+            io.DisplaySize.x = window->width;
+            io.DisplaySize.y = window->height;
             io.DisplayFramebufferScale = ImVec2(scale_fac, scale_fac);
             ImGui::NewFrame();
 
             // then, the window callback
-            draw();
+            window->draw();
 
             // render the ImGui frame
             ImGui::Render();
-            gfx::end_frame(this);
+            gfx::end_frame(window);
         }
 
-        redraw_counter = 0;
+        window->redraw_counter = 0;
     }
 
     default:
@@ -307,7 +313,7 @@ plugwin::window::window(int width, int height, const char *name) {
 
     const auto event_func = [](PuglView *view, const PuglEvent *raw_event) {
         ::window *window = (::window *)puglGetHandle(view);
-        return window->handle_pugl_event(raw_event);
+        return _window_impl::handle_pugl_event(window, raw_event);
     };
 
     // initialize pugl if not yet done
@@ -317,7 +323,7 @@ plugwin::window::window(int width, int height, const char *name) {
     }
 
     MUTEX_GUARD;
-    PuglView *view = pugl_view = puglNewView(g_pugl_world);
+    PuglView *view = *PUGL_VIEW_REF(this) = puglNewView(g_pugl_world);
     puglSetHandle(view, this);
     puglSetSizeHint(view, PUGL_DEFAULT_SIZE, width, height);
     puglSetViewHint(view, PUGL_RESIZABLE, false);
@@ -331,11 +337,11 @@ plugwin::window::~window() {
     // when the view it's associated with gets freed?
     // strange.
     // (was causing a segfault)
-    puglStopTimer(pugl_view, 0);
+    puglStopTimer(PUGL_VIEW(this), 0);
 
-    if (pugl_view) {
+    if (PUGL_VIEW(this)) {
         MUTEX_GUARD;
-        puglFreeView(pugl_view);
+        puglFreeView(PUGL_VIEW(this));
     }
 
     // deinitialize pugl if this was the last window
@@ -348,19 +354,20 @@ plugwin::window::~window() {
 bool window::realize() {
     if (is_realized) return true;
 
-    double scale = puglGetScaleFactor(pugl_view);
+    double scale = puglGetScaleFactor(PUGL_VIEW(this));
     display_scale = scale;
-    puglSetSizeHint(pugl_view, PUGL_DEFAULT_SIZE, (unsigned int)(width * scale),
+    puglSetSizeHint(PUGL_VIEW(this), PUGL_DEFAULT_SIZE,
+                    (unsigned int)(width * scale),
                     (unsigned int)(height * scale));
 
-    PuglStatus status = puglRealize(pugl_view);
+    PuglStatus status = puglRealize(PUGL_VIEW(this));
     if (status) {
         fprintf(stderr, "Error realizing view (%s\n)", puglStrerror(status));
         return false;
     }
     is_realized = true;
 
-    puglStartTimer(pugl_view, 0, 1.0 / 60.0);
+    puglStartTimer(PUGL_VIEW(this), 0, 1.0 / 60.0);
 
     // set up ui update thread if needed
 #ifdef PUGL_UPDATE_IN_THREAD
@@ -387,15 +394,16 @@ bool window::set_parent(void *new_parent) {
     if (is_realized) return false;
 
     MUTEX_GUARD;
-    return puglSetParent(pugl_view, (PuglNativeView)new_parent) == PUGL_SUCCESS;
+    return puglSetParent(PUGL_VIEW(this), (PuglNativeView)new_parent) ==
+           PUGL_SUCCESS;
 }
 
 bool window::set_transient_parent(void *new_parent) {
     if (is_realized) return false;
 
     MUTEX_GUARD;
-    return puglSetTransientParent(pugl_view, (PuglNativeView)new_parent) ==
-           PUGL_SUCCESS;
+    return puglSetTransientParent(PUGL_VIEW(this),
+                                  (PuglNativeView)new_parent) == PUGL_SUCCESS;
 }
 
 bool window::set_visible(bool visible) {
@@ -406,22 +414,22 @@ bool window::set_visible(bool visible) {
             return false;
         }
 
-        return puglShow(pugl_view, PUGL_SHOW_RAISE) == PUGL_SUCCESS;
+        return puglShow(PUGL_VIEW(this), PUGL_SHOW_RAISE) == PUGL_SUCCESS;
     } else {
-        return puglHide(pugl_view) == PUGL_SUCCESS;
+        return puglHide(PUGL_VIEW(this)) == PUGL_SUCCESS;
     }
 }
 
 bool window::set_title(const char *title) {
     MUTEX_GUARD;
-    assert(pugl_view);
-    if (!pugl_view) return false;
+    assert(PUGL_VIEW(this));
+    if (!PUGL_VIEW(this)) return false;
 
-    return puglSetViewString(pugl_view, PUGL_WINDOW_TITLE, title) ==
+    return puglSetViewString(PUGL_VIEW(this), PUGL_WINDOW_TITLE, title) ==
            PUGL_SUCCESS;
 }
 
 void window::request_redraw(int extra_frames) {
-    puglObscureView(pugl_view);
+    puglObscureView(PUGL_VIEW(this));
     redraw_counter = extra_frames;
 }
