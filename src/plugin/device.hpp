@@ -34,8 +34,10 @@ class device {
 
     virtual bool activate(double sample_rate, uint32_t max_frames_count) = 0;
     virtual void deactivate() = 0;
+    virtual bool start_processing() { return true; }
+    virtual void stop_processing() {}
 
-    clap_process_status process(const clap_process_t *process);
+    virtual clap_process_status process(const clap_process_t *process);
 
     virtual uint32_t param_count() = 0;
     virtual param_id get_param_id(uint32_t index) const = 0;
@@ -45,6 +47,11 @@ class device {
                            const void *cookie) const = 0;
     virtual void flush_params(const clap_input_events_t *in,
                               const clap_output_events_t *out) {};
+
+    virtual bool save_state(const clap_ostream_t *stream) const {
+        return false;
+    };
+    virtual bool load_state(const clap_istream_t *stream) { return false; };
 
     void set_log_handler(log_handler handler, void *userdata);
 

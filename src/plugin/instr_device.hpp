@@ -12,6 +12,9 @@ namespace bbxplug {
 
 // synth + effect chain
 class instr_device : public device {
+    static_assert(std::atomic<void *>::is_always_lock_free);
+    static_assert(std::atomic_bool::is_always_lock_free);
+
   public:
     const clap_host_t *clap_host = nullptr;
     const clap_host_params_t *clap_host_params = nullptr;
@@ -24,9 +27,13 @@ class instr_device : public device {
     bool init(bbxs_synth_type_e type, bool enable_switching);
 
     void *get_bbxs_object() const override;
+    void on_main_thread() override;
 
     bool activate(double sample_rate, uint32_t max_frames_count) override;
     void deactivate() override;
+    bool start_processing() override;
+    void stop_processing() override;
+    clap_process_status process(const clap_process_t *process) override;
 
     void set_effect_active(bbxs_effect_type_e effect, bool value);
     // bool instr_is_module_active(const instrument_s *instr, instr_module_e
@@ -40,6 +47,9 @@ class instr_device : public device {
                    const void *cookie) const override;
     void flush_params(const clap_input_events_t *in,
                       const clap_output_events_t *out) override;
+    
+    bool save_state(const clap_ostream_t *stream) const override;
+    bool load_state(const clap_istream_t *stream) override;
 
   protected:
     struct voice_data {
@@ -57,9 +67,44 @@ class instr_device : public device {
         const clap_output_events_t *out_events;
     };
 
+    struct state_load_payload {
+        struct param_data { param_id id; double value; };
+        struct envelope_data { uint8_t index; uint8_t curve_preset; };
+
+        std::atomic_bool free;
+        uint8_t type;
+        std::vector<param_data> params;
+        std::vector<envelope_data> envelopes;
+        std::vector<std::byte> exstate;
+    };
+
+    struct param_cookie {
+        enum param_type {
+            TYPE_FLOAT64,
+            TYPE_BOOL,
+            TYPE_FUNC,
+            TYPE_BBXS_SYNTH_PARAM_DOUBLE,
+            TYPE_BBXS_SYNTH_PARAM_INT,
+            TYPE_BBXS_EFFECT_PARAM_DOUBLE,
+            TYPE_BBXS_EFFECT_PARAM_INT,
+        } type;
+        void *userdata;
+
+        bool (*set)(param_id id, double value, void *ud);
+        bool (*get)(param_id id, double *value, void *ud);
+    };
+
+    struct param_data {
+        bool inactive;
+        const bbxs_param_info_s *info;
+        param_cookie cookie;
+    };
+
     bbxs_synth_type_e type;
     uint8_t type_index;
     uint8_t new_type_index;
+    std::atomic_bool is_processing = false;
+    bool is_active = false;
 
     bbxs_context_s *bbxs_ctx = nullptr;
     bbxs_synth_s *synth = nullptr;
@@ -99,39 +144,27 @@ class instr_device : public device {
     voice_data voices[BBXS_SYNTH_MAX_VOICES];
     int8_t active_voice_count = 0;
 
-    struct param_cookie {
-        enum param_type {
-            TYPE_FLOAT64,
-            TYPE_BOOL,
-            TYPE_FUNC,
-            TYPE_BBXS_SYNTH_PARAM_DOUBLE,
-            TYPE_BBXS_SYNTH_PARAM_INT,
-            TYPE_BBXS_EFFECT_PARAM_DOUBLE,
-            TYPE_BBXS_EFFECT_PARAM_INT,
-        } type;
-        void *userdata;
-
-        bool (*set)(param_id id, double value, void *ud);
-        bool (*get)(param_id id, double *value, void *ud);
-    };
-
-    struct param_data {
-        bool inactive;
-        const bbxs_param_info_s *info;
-        param_cookie cookie;
-    };
-
     std::vector<param_id> param_id_list;
     // important: modifying this list or calling init_params will invalidate all
     // cookies, leaving them as dangling pointers.
     std::unordered_map<param_id, param_data> param_database;
+
+    // main thread: r/w
+    std::vector<state_load_payload *> allocated_state_loads;
+    // main thread: r/w; audio thread: r
+    std::atomic<state_load_payload *> new_state_load = nullptr;
+    // main thread: r/w; audio thread: r/w
+    std::atomic_bool load_new_state_on_process = false;
+
+    bool load_new_state_on_restart = false;
 
     static bool param_cookie_set(const param_cookie *cookie, param_id id,
                                  double value);
     static bool param_cookie_get(const param_cookie *cookie, param_id id,
                                  double *value);
     static bool copy_synth_config(const bbxs_synth_s *src, bbxs_synth_s *dst);
-
+    // 0 = success; 1 = invalid parameter; 2 = stream error
+    int send_param(param_id id, const clap_output_events_t *out);
     void init_params();
 
     inline bbxs_effect_s *
@@ -157,5 +190,7 @@ class instr_device : public device {
     static void bbxs_voice_end_cb(bbxs_synth_s *inst, bbxs_voice_id id);
 
     bool commit_type_switch();
+    bool apply_state(state_load_payload *state);
+    void free_state_load_allocations();
 };
 } // namespace bbxplug

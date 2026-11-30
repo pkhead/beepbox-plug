@@ -1,9 +1,11 @@
 #include "plugin.hpp"
 
 #include <beepbox_synth.h>
+#include <cassert>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+
 
 #ifdef _MSC_VER
 #    define strncpy(DEST, SRC, LEN) strcpy_s(DEST, LEN, SRC)
@@ -74,19 +76,15 @@ plugin::~plugin() {
 }
 
 bool plugin::activate(double sample_rate, uint32_t min_frames_count,
-                  uint32_t max_frames_count) {
+                      uint32_t max_frames_count) {
     return instrument->activate(sample_rate, max_frames_count);
 }
 
-void plugin::deactivate() {
-    instrument->deactivate();
-}
+void plugin::deactivate() { instrument->deactivate(); }
 
-bool plugin::start_processing() {
-    return true;
-}
+bool plugin::start_processing() { return instrument->start_processing(); }
 
-void plugin::stop_processing() {}
+void plugin::stop_processing() { instrument->stop_processing(); }
 
 void plugin::reset() {
     // TODO: implement clap reset
@@ -96,9 +94,7 @@ clap_process_status plugin::process(const clap_process_t *process) {
     return instrument->process(process);
 }
 
-void plugin::on_main_thread() {
-    instrument->on_main_thread();
-}
+void plugin::on_main_thread() { instrument->on_main_thread(); }
 
 //------------------------------------------------------------------------------
 // audio ports
@@ -150,9 +146,13 @@ uint32_t plugin::latency_get() { return 0; }
 //------------------------------------------------------------------------------
 // state
 //------------------------------------------------------------------------------
-bool plugin::state_save(const clap_ostream_t *stream) { return false; }
+bool plugin::state_save(const clap_ostream_t *stream) {
+    return instrument->save_state(stream);
+}
 
-bool plugin::state_load(const clap_istream_t *stream) { return false; }
+bool plugin::state_load(const clap_istream_t *stream) {
+    return instrument->load_state(stream);
+}
 
 //------------------------------------------------------------------------------
 // params
