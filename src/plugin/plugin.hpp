@@ -113,6 +113,9 @@ class plugin {
     audio::instr_device *instrument;
     gui::window *gui_window = nullptr;
 
+    void process_gui_event(const gui::event_data &event,
+                           const clap_process_t *process);
+
     // main->audio CLAP event queue
     // (used when loading state)
     // internal_event_queue_s event_queue;

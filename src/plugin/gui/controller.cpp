@@ -6,8 +6,9 @@
 
 using namespace bbxplug::gui;
 
-controller::controller(audio::device *device, bbxs_context_s *bbxs_context)
-    : device(device) {
+controller::controller(const clap_host_t *host, audio::device *device,
+                       bbxs_context_s *bbxs_context)
+    : host(host), device(device) {
     sync_plugin_state();
 
     envelopes.reserve(BBXS_MAX_ENVELOPE_COUNT);
@@ -56,7 +57,27 @@ void controller::sync_plugin_state() {
     */
 }
 
-void controller::param_gesture_begin(param_id id) {}
+bool controller::send_event_to_plugin(const event_data &event) {
+    bool ret;
+    if (!(ret = gui_to_plugin.enqueue(event))) {
+        if (gui_to_plugin_overflow.size() >= 512) {
+            BBXPLUG_LOG_ERROR("gui_to_plugin message queue overflow exceeded");
+        } else {
+            gui_to_plugin_overflow.push_back(event);
+        }
+    }
+
+    // request process in case plugin is sleeping
+    if (host->request_process) host->request_process(host);
+    return ret;
+}
+
+void controller::param_gesture_begin(param_id id) {
+    send_event_to_plugin({
+        .type = EVENT_TYPE_PARAM_GESTURE_BEGIN,
+        .gesture = {.param_id = id},
+    });
+}
 
 void controller::param_change(param_id id, double new_value) {
     auto it = params.find(id);
@@ -65,11 +86,30 @@ void controller::param_change(param_id id, double new_value) {
         return;
     }
 
+    send_event_to_plugin({
+        .type = EVENT_TYPE_PARAM_CHANGE,
+        .param_value = {.param_id = id, .value = new_value},
+    });
     it->second = new_value;
-    // TODO: send parameter change to plugin
 }
 
-void controller::param_gesture_end(param_id id) {}
+void controller::param_gesture_end(param_id id) {
+    send_event_to_plugin({
+        .type = EVENT_TYPE_PARAM_GESTURE_END,
+        .gesture = {.param_id = id},
+    });
+}
+
+void controller::idle() {
+    // flush gui_to_plugin overflow queue
+    while (gui_to_plugin_overflow.size() != 0) {
+        event_data &ev = gui_to_plugin_overflow.back();
+        if (!gui_to_plugin.enqueue(ev))
+            break;
+
+        gui_to_plugin_overflow.pop_back();
+    }
+}
 
 void controller::show_host_context_menu(int mouse_x, int mouse_y,
                                         param_id param) {

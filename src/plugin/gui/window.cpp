@@ -81,7 +81,7 @@ static const uint16_t lr_arrow_symbol[] = {
 window::window(const clap_plugin_t *plugin, const clap_host_t *host,
                audio::device *inst, bbxs_context_s *bb_context)
     : plugwin::window(GUI_DEFAULT_WIDTH, GUI_DEFAULT_HEIGHT, "BeepBox"),
-      controller(inst, bb_context) {
+      controller(host, inst, bb_context) {
     controller.sync_plugin_state();
     interface = new instr_interface(&controller);
     // gui->control.popupContextMenu = params->show_context_menu;

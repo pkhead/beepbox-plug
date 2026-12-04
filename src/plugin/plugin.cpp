@@ -119,10 +119,56 @@ void plugin::reset() {
 }
 
 clap_process_status plugin::process(const clap_process_t *process) {
+    if (gui_window) {
+        auto &queue = gui_window->controller.gui_to_plugin;
+        gui::event_data ev;
+        while (queue.dequeue(ev))
+            process_gui_event(ev, process);
+    }
+
     return instrument->process(process);
 }
 
 void plugin::on_main_thread() { instrument->on_main_thread(); }
+
+void plugin::process_gui_event(const gui::event_data &event,
+                               const clap_process_t *process) {
+    switch (event.type) {
+    case gui::EVENT_TYPE_PARAM_GESTURE_BEGIN: {
+        clap_event_param_gesture ev = {
+            .header =
+                {
+                    .size = sizeof(ev),
+                    .space_id = CLAP_CORE_EVENT_SPACE_ID,
+                    .type = CLAP_EVENT_PARAM_GESTURE_BEGIN,
+                },
+            .param_id = event.gesture.param_id};
+        process->out_events->try_push(process->out_events, &ev.header);
+        break;
+    }
+
+    case gui::EVENT_TYPE_PARAM_GESTURE_END: {
+        clap_event_param_gesture ev = {
+            .header =
+                {
+                    .size = sizeof(ev),
+                    .space_id = CLAP_CORE_EVENT_SPACE_ID,
+                    .type = CLAP_EVENT_PARAM_GESTURE_END,
+                },
+            .param_id = event.gesture.param_id};
+        process->out_events->try_push(process->out_events, &ev.header);
+        break;
+    }
+
+    case gui::EVENT_TYPE_PARAM_CHANGE:
+        instrument->set_param(event.param_value.param_id,
+                              event.param_value.value, nullptr);
+        break;
+
+    default:
+        break;
+    }
+}
 
 //------------------------------------------------------------------------------
 // audio ports
