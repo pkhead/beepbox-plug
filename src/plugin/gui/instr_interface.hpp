@@ -21,6 +21,7 @@ class instr_interface : public interface {
         instr_page cur_page;
 
         widgets::filter_editor filter_editor;
+        widgets::fade_editor fade_editor;
 
         bool show_pan_delay = false;
     } instr_tab = {};

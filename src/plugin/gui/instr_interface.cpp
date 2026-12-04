@@ -116,8 +116,9 @@ void instr_interface::draw_tab_instrument() {
     ImGui::AlignTextToFramePadding();
     ImGui::Text("Fade In/Out");
     imguix::same_line_right_col();
-    // draw_fade_editor("fadectl", ImVec2(ImGui::GetContentRegionAvail().x,
-    //                                    ImGui::GetFrameHeight() * 1.75f));
+    instr_tab.fade_editor.draw("fadectl", control,
+                               ImVec2(ImGui::GetContentRegionAvail().x,
+                                      ImGui::GetFrameHeight() * 1.75f));
 
     // specific instrument
     switch (control->get_synth_type()) {

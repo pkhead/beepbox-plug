@@ -10,6 +10,15 @@ namespace bbxplug::gui::widgets {
 
 enum filter_group_id { FILTER_GROUP_EQ, FILTER_GROUP_NOTE };
 
+class fade_editor {
+public:
+  void draw(const char *id, controller *ctrl, ImVec2 size);
+
+private:
+  int fade_drag_mode{};
+  double fade_drag_init{};
+};
+
 class filter_editor {
   public:
     void draw(const char *id, controller *ctrl, filter_group_id group,

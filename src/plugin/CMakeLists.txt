@@ -18,6 +18,7 @@ add_library(${PROJECT_NAME} STATIC
     gui/interface.cpp
     gui/instr_interface.cpp
     gui/widgets/filter_editor.cpp
+    gui/widgets/fade_editor.cpp
 )
 
 target_compile_definitions(${PROJECT_NAME}
