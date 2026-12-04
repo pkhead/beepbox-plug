@@ -20,10 +20,13 @@ class interface : public plugwin::window, public log_source {
     void update_color(clap_color_t color);
     void sync_plugin_state();
 
+    inline audio::device *get_device() const { return audio_dev; }
+
     gui::controller controller;
 
   private:
     void setup_graphics();
+    audio::device *const audio_dev;
 };
 
 } // namespace bbxplug::gui

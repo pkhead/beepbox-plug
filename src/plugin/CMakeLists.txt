@@ -14,6 +14,7 @@ add_library(${PROJECT_NAME} STATIC
 
     gui/controller.cpp
     gui/interface.cpp
+    gui/widgets.cpp
 )
 
 target_compile_definitions(${PROJECT_NAME}
