@@ -2,12 +2,13 @@
 #include <plugwin/window.hpp>
 
 #include "../util.hpp"
+#include "../log_source.hpp"
 
 namespace bbxplug::gui {
 
 class interface; // forward declaration. see "interface.hpp"
 
-class controller {
+class controller : public log_source {
   public:
     controller(gui::interface *interface);
 

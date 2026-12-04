@@ -5,21 +5,14 @@
 #include <cstdint>
 
 #include "../params.hpp"
-
-#define BBXPLUG_LOG_DEBUG(FMT, ...) log(CLAP_LOG_DEBUG, FMT, ##__VA_ARGS__)
-#define BBXPLUG_LOG_INFO(FMT, ...) log(CLAP_LOG_INFO, FMT, ##__VA_ARGS__)
-#define BBXPLUG_LOG_WARN(FMT, ...) log(CLAP_LOG_WARNING, FMT, ##__VA_ARGS__)
-#define BBXPLUG_LOG_ERROR(FMT, ...) log(CLAP_LOG_ERROR, FMT, ##__VA_ARGS__)
-#define BBXPLUG_LOG_FATAL(FMT, ...) log(CLAP_LOG_FATAL, FMT, ##__VA_ARGS__)
+#include "../log_source.hpp"
 
 namespace bbxplug::audio {
 
 // A synthesizer or effect device, complete with a parameter list.
-class device {
+class device : public log_source {
   public:
     enum type { TYPE_SYNTH, TYPE_EFFECT };
-    typedef void (*log_handler)(clap_log_severity kind, const char *msg,
-                                void *ud);
 
     device() {}
     ~device(){};
@@ -53,8 +46,6 @@ class device {
     };
     virtual bool load_state(const clap_istream_t *stream) { return false; };
 
-    void set_log_handler(log_handler handler, void *userdata);
-
   protected:
     virtual void process_transport(const clap_event_transport *transport) {};
     virtual void process_event(const clap_event_header_t *hdr,
@@ -62,12 +53,6 @@ class device {
     virtual clap_process_status run(float **output, uint32_t frame_count,
                                     uint32_t start_frame,
                                     const clap_output_events_t *out_events) = 0;
-
-    void log(clap_log_severity kind, const char *fmt, ...);
-
-  private:
-    log_handler _log_handler_func = nullptr;
-    void *_log_handler_userdata;
 };
 
 } // namespace bbxplug

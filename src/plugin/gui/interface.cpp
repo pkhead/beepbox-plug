@@ -220,6 +220,11 @@ interface::interface(const clap_plugin_t *plugin, const clap_host_t *host,
                      audio::device *inst, bbxs_context_s *bb_context)
     : plugwin::window(GUI_DEFAULT_WIDTH, GUI_DEFAULT_HEIGHT, "BeepBox"),
       controller(this) {
+    const auto log = [](clap_log_severity sev, const char *msg, void *ud) {
+        interface *self = (interface *)ud;
+        self->log_msg(sev, "%s", msg);
+    };
+    controller.set_log_handler(log, this);
     // gui->control.popupContextMenu = params->show_context_menu;
     // gui->control.pluginUserdata = params->userdata;
 }

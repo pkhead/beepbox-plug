@@ -64,7 +64,35 @@ bool plugin::init() {
         };
         instrument->set_log_handler(inst_log, this);
 
-        bbxs_set_log_func(bbxs_ctx, bpbx_log_cb, this);
+        const auto bbx_log = [](bbxs_log_severity_e severity, const char *msg,
+                                void *userdata) {
+            plugin *plug = (plugin *)userdata;
+            clap_log_severity clap_sev = CLAP_LOG_INFO;
+            switch (severity) {
+            case BBXS_LOG_DEBUG:
+                clap_sev = CLAP_LOG_DEBUG;
+                break;
+
+            case BBXS_LOG_INFO:
+                clap_sev = CLAP_LOG_INFO;
+                break;
+
+            case BBXS_LOG_WARNING:
+                clap_sev = CLAP_LOG_WARNING;
+                break;
+
+            case BBXS_LOG_ERROR:
+                clap_sev = CLAP_LOG_ERROR;
+                break;
+
+            case BBXS_LOG_FATAL:
+                clap_sev = CLAP_LOG_FATAL;
+                break;
+            }
+
+            plug->host_log->log(plug->host, clap_sev, msg);
+        };
+        bbxs_set_log_func(bbxs_ctx, bbx_log, this);
     }
 
     return true;
@@ -335,7 +363,18 @@ bool plugin::gui_get_preferred_api(const char **api, bool *is_floating) {
 bool plugin::gui_create(const char *api, bool is_floating) {
     interface = new (std::nothrow)
         gui::interface(&clap_plugin, host, instrument, bbxs_ctx);
-    return interface != nullptr;
+    if (!interface) return false;
+
+    if (host_log) {
+        const auto gui_log = [](clap_log_severity sev, const char *msg,
+                                void *ud) {
+            plugin *plug = (plugin *)ud;
+            plug->host_log->log(plug->host, sev, msg);
+        };
+        interface->set_log_handler(gui_log, this);
+    }
+
+    return true;
 }
 
 void plugin::gui_destroy() {
@@ -452,32 +491,3 @@ void plugin::bbxs_mem_free(void *ptr, void *userdata) {
     std::free(alloc);
 }
 #endif
-
-void plugin::bpbx_log_cb(bbxs_log_severity_e severity, const char *msg,
-                         void *userdata) {
-    plugin *plug = (plugin *)userdata;
-    clap_log_severity clap_sev = CLAP_LOG_INFO;
-    switch (severity) {
-    case BBXS_LOG_DEBUG:
-        clap_sev = CLAP_LOG_DEBUG;
-        break;
-
-    case BBXS_LOG_INFO:
-        clap_sev = CLAP_LOG_INFO;
-        break;
-
-    case BBXS_LOG_WARNING:
-        clap_sev = CLAP_LOG_WARNING;
-        break;
-
-    case BBXS_LOG_ERROR:
-        clap_sev = CLAP_LOG_ERROR;
-        break;
-
-    case BBXS_LOG_FATAL:
-        clap_sev = CLAP_LOG_FATAL;
-        break;
-    }
-
-    plug->host_log->log(plug->host, clap_sev, msg);
-}

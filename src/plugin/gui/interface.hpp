@@ -3,11 +3,12 @@
 #include <plugwin/window.hpp>
 
 #include "../audio/device.hpp"
+#include "../log_source.hpp"
 #include "controller.hpp"
 
 namespace bbxplug::gui {
 
-class interface : public plugwin::window {
+class interface : public plugwin::window, public log_source {
   public:
     interface(const clap_plugin_t *plugin, const clap_host_t *host,
               audio::device *inst, bbxs_context_s *bb_context);

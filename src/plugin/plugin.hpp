@@ -18,7 +18,7 @@ class plugin {
     plugin(const clap_host_t *host);
     ~plugin();
 
-    clap_plugin_t clap_plugin {};
+    clap_plugin_t clap_plugin{};
 
     bool init();
     bool activate(double sample_rate, uint32_t min_frames_count,
@@ -98,7 +98,7 @@ class plugin {
     std::atomic_bool is_active;
 
     bool has_track_color = false;
-    clap_color_t track_color {};
+    clap_color_t track_color{};
 
     const clap_host_t *host;
     const clap_host_latency_t *host_latency;
@@ -126,8 +126,5 @@ class plugin {
         alignas(16) std::byte data[];
     };
 #endif
-
-    static void bpbx_log_cb(bbxs_log_severity_e severity, const char *msg,
-                            void *userdata);
 };
 } // namespace bbxplug

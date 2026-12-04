@@ -5,6 +5,7 @@ add_library(${PROJECT_NAME} STATIC
     plugin.cpp
     plugin_ext_interface.cpp
     params.cpp
+    log_source.cpp
 
     audio/device.cpp
     audio/instr_device.cpp
