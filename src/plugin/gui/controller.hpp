@@ -20,6 +20,8 @@ class controller {
 
   protected:
     gui::interface *const interface;
+
+    void init_imgui();
 };
 
 } // namespace bbxplug::gui
