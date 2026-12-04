@@ -2,6 +2,7 @@
 
 #include "../../params.hpp"
 #include "../../util.hpp"
+#include "../imguix.hpp"
 #include "widgets.hpp"
 
 #define FILTER_TYPE(BASE, CONTROL_IDX) ((BASE) + (CONTROL_IDX) * 3)
@@ -17,27 +18,7 @@
 
 using namespace bbxplug::gui::widgets;
 
-static void draw_dashed_h_line(ImDrawList *draw_list, float start_x,
-                               float end_x, float y, float segment_width,
-                               float spacing, ImU32 col) {
-    if (end_x < start_x) {
-        float temp = start_x;
-        start_x = end_x;
-        end_x = temp;
-    }
-
-    // int segmentCount = (int)ceilf((end_x - start_x) / (segment_width +
-    // spacing)); float x = start_x; for (int i = 0; i < segmentCount; i++) {
-    for (float x = start_x; x <= end_x; x += segment_width + spacing) {
-        float segmentEndX = x + segment_width;
-        if (segmentEndX > end_x) segmentEndX = end_x;
-
-        draw_list->AddLine(ImVec2(x, y), ImVec2(segmentEndX, y), col);
-        // x += segment_width + spacing;
-    }
-}
-
-void filter_widget::draw(controller *ctrl, filter_group_id filter_group,
+void filter_editor::draw(controller *ctrl, filter_group_id filter_group,
                          const char *id, ImVec2 size) {
     ImDrawList *draw_list = ImGui::GetWindowDrawList();
     ImVec2 ui_origin = ImGui::GetCursorScreenPos();
@@ -376,13 +357,13 @@ void filter_widget::draw(controller *ctrl, filter_group_id filter_group,
             // draw lp/hp dashed lines
             switch (filt_type) {
             case BBXS_FILTER_TYPE_LP:
-                draw_dashed_h_line(draw_list, draw_x, ui_end.x, draw_y, 3.0,
-                                   2.0, pole_color);
+                imguix::draw_dashed_h_line(draw_list, draw_x, ui_end.x, draw_y,
+                                           3.0, 2.0, pole_color);
                 break;
 
             case BBXS_FILTER_TYPE_HP:
-                draw_dashed_h_line(draw_list, ui_origin.x, draw_x, draw_y, 3.0,
-                                   2.0, pole_color);
+                imguix::draw_dashed_h_line(draw_list, ui_origin.x, draw_x,
+                                           draw_y, 3.0, 2.0, pole_color);
                 break;
 
             default:
@@ -441,7 +422,7 @@ void filter_widget::draw(controller *ctrl, filter_group_id filter_group,
     }
 }
 
-void filter_widget::try_begin_gesture(controller *ctrl, uint32_t param_idx) {
+void filter_editor::try_begin_gesture(controller *ctrl, uint32_t param_idx) {
     auto it =
         std::find(active_gestures.begin(), active_gestures.end(), param_idx);
     if (it == active_gestures.end()) {
@@ -450,7 +431,7 @@ void filter_widget::try_begin_gesture(controller *ctrl, uint32_t param_idx) {
     }
 }
 
-void filter_widget::try_end_gesture(controller *ctrl, uint32_t param_idx) {
+void filter_editor::try_end_gesture(controller *ctrl, uint32_t param_idx) {
     auto it =
         std::find(active_gestures.begin(), active_gestures.end(), param_idx);
     if (it != active_gestures.end()) {
@@ -459,7 +440,7 @@ void filter_widget::try_end_gesture(controller *ctrl, uint32_t param_idx) {
     }
 }
 
-void filter_widget::remove_pole(controller *ctrl, filter_group_id group,
+void filter_editor::remove_pole(controller *ctrl, filter_group_id group,
                                 int control_idx) {
     assert(control_idx >= 0 && control_idx < BBXS_FILTER_GROUP_COUNT);
 
@@ -480,7 +461,7 @@ void filter_widget::remove_pole(controller *ctrl, filter_group_id group,
     ctrl->param_change(base_enum + last_idx * 3 + 2, BBXS_FILTER_GAIN_CENTER);
 }
 
-int filter_widget::get_param_base(filter_group_id group) {
+int filter_editor::get_param_base(filter_group_id group) {
     int base_enum = 0;
     switch (group) {
     case FILTER_GROUP_EQ:
@@ -494,7 +475,7 @@ int filter_widget::get_param_base(filter_group_id group) {
     return base_enum;
 }
 
-void filter_widget::insert_pole(controller *ctrl, filter_group_id group,
+void filter_editor::insert_pole(controller *ctrl, filter_group_id group,
                                 int control_idx, bbxs_filter_type_e type,
                                 double freq, double gain) {
     assert(control_idx >= 0 && control_idx < BBXS_FILTER_GROUP_COUNT);

@@ -31,7 +31,7 @@ class interface : public log_source {
     void draw_tab_control();
     void draw_tab_preferences();
 
-    void draw_filter_page(widgets::filter_widget *widget,
+    void draw_filter_page(widgets::filter_editor *editor,
                           widgets::filter_group_id group);
 };
 

@@ -17,7 +17,7 @@ add_library(${PROJECT_NAME} STATIC
     gui/imguix.cpp
     gui/interface.cpp
     gui/instr_interface.cpp
-    gui/widgets/filter_widget.cpp
+    gui/widgets/filter_editor.cpp
 )
 
 target_compile_definitions(${PROJECT_NAME}

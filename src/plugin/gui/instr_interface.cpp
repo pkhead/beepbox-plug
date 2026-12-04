@@ -108,7 +108,7 @@ void instr_interface::draw_tab_instrument() {
     ImGui::PopStyleVar(2);
 
     imguix::same_line_right_col();
-    instr_tab.filter_widget.draw(control, widgets::FILTER_GROUP_EQ, "eqctl",
+    instr_tab.filter_editor.draw(control, widgets::FILTER_GROUP_EQ, "eqctl",
                                  ImVec2(ImGui::GetContentRegionAvail().x,
                                         ImGui::GetFrameHeight() * 1.75f));
 
@@ -116,8 +116,8 @@ void instr_interface::draw_tab_instrument() {
     ImGui::AlignTextToFramePadding();
     ImGui::Text("Fade In/Out");
     imguix::same_line_right_col();
-    //draw_fade_editor("fadectl", ImVec2(ImGui::GetContentRegionAvail().x,
-    //                                   ImGui::GetFrameHeight() * 1.75f));
+    // draw_fade_editor("fadectl", ImVec2(ImGui::GetContentRegionAvail().x,
+    //                                    ImGui::GetFrameHeight() * 1.75f));
 
     // specific instrument
     switch (control->get_synth_type()) {

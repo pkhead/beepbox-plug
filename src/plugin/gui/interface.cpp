@@ -131,5 +131,5 @@ double interface::slider_parameter(bbxplug::param_id param_id, const char *id,
     return changed;
 }
 
-void interface::draw_filter_page(widgets::filter_widget *widget,
+void interface::draw_filter_page(widgets::filter_editor *editor,
                                  widgets::filter_group_id group) {}

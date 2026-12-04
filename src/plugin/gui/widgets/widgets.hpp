@@ -10,7 +10,7 @@ namespace bbxplug::gui::widgets {
 
 enum filter_group_id { FILTER_GROUP_EQ, FILTER_GROUP_NOTE };
 
-class filter_widget {
+class filter_editor {
   public:
     void draw(controller *ctrl, filter_group_id group, const char *id,
               ImVec2 size);

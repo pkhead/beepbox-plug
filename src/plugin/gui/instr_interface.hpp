@@ -20,7 +20,7 @@ class instr_interface : public interface {
     struct {
         instr_page cur_page;
 
-        widgets::filter_widget filter_widget;
+        widgets::filter_editor filter_editor;
 
         bool show_pan_delay = false;
     } instr_tab = {};
