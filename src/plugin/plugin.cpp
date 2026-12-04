@@ -372,7 +372,7 @@ bool plugin::gui_create(const char *api, bool is_floating) {
             plug->host_log->log(plug->host, sev, msg);
         };
         gui_window->controller.set_log_handler(gui_log, this);
-        gui_window->interface.set_log_handler(gui_log, this);
+        gui_window->interface->set_log_handler(gui_log, this);
     }
 
     return true;

@@ -4,12 +4,13 @@
 #include "../util.hpp"
 #include "interface.hpp"
 
-
 using namespace bbxplug::gui;
 
 controller::controller(audio::device *device, bbxs_context_s *bbxs_context)
     : device(device) {
     sync_plugin_state();
+
+    envelopes.reserve(BBXS_MAX_ENVELOPE_COUNT);
 
     // gui->control.popupContextMenu = params->show_context_menu;
     // gui->control.pluginUserdata = params->userdata;
@@ -18,7 +19,8 @@ controller::controller(audio::device *device, bbxs_context_s *bbxs_context)
 void controller::sync_plugin_state() {
     assert(device);
     assert(device->get_type() == audio::device::TYPE_SYNTH);
-    synth_type = bbxs_synth_type((bbxs_synth_s *)device->get_bbxs_object());
+    bbxs_synth_s *synth = (bbxs_synth_s *)device->get_bbxs_object();
+    synth_type = bbxs_synth_type(synth);
 
     // initialize parameters
     params.clear();
@@ -35,6 +37,23 @@ void controller::sync_plugin_state() {
 
         params[id] = v;
     }
+
+    // initialize envelopes
+    envelopes.clear();
+    envelopes.resize(bbxs_synth_envelope_count(synth));
+    memcpy(envelopes.data(), bbxs_synth_get_envelope(synth, 0),
+           sizeof(bbxs_envelope_s) * envelopes.size());
+
+    /*
+    switch (inst_type) {
+    case BBXS_SYNTH_CUSTOM_CHIP:
+        assert(bbxs_synth_get_exstate_size(inst_type) == sizeof(chipWave));
+        bbxs_synth_get_exstate(synth, (void *)chipWave);
+        break;
+
+    default: break;
+    }
+    */
 }
 
 void controller::param_gesture_begin(param_id id) {}

@@ -102,6 +102,9 @@ static constexpr void param_local_id(param_id global_id,
                     bbxplug::MODULE##_CONTROL_PARAM_##NAME)
 #define BBXPLUG_SYNPARAM(SYNTYPE, NAME)                                        \
     param_global_id(bbxplug::MODULE_SYNTH, BBXS_##SYNTYPE##_PARAM_##NAME)
+#define BBXPLUG_GSYNPARAM(NAME)                                        \
+    param_global_id(bbxplug::MODULE_SYNTH, BBXS_PARAM_##NAME)
+#define BBXPLUG_FXPARAM(EFFECT, NAME) param_global_id(bbxplug::MODULE_##EFFECT, BBXS_##EFFECT##_PARAM_##NAME)
 #define BBXPLUG_EFFECT_MODULE(NAME) (MODULE_##NAME - MODULE_FIRST_EFFECT)
 #define BBXPLUG_EFFECT_CONTROL_IDX(NAME) EFFECT_CONTROL_PARAM_ENABLE_##NAME
 

@@ -2,6 +2,7 @@
 #include "../log_source.hpp"
 #include "../util.hpp"
 #include "controller.hpp"
+#include "widgets/widgets.hpp"
 
 namespace bbxplug::gui {
 
@@ -12,15 +13,11 @@ class interface : public log_source {
     bool use_custom_color = false;
     util::color custom_color;
 
-    void event(plugwin::window_event ev);
-    void draw();
+    virtual void event(plugwin::window_event ev);
+    virtual void draw();
 
   protected:
     gui::controller *control;
-
-    struct {
-        bool show_pan_delay = false;
-    } instr_page = {};
 
     void param_item_controls(param_id id);
 
@@ -30,10 +27,12 @@ class interface : public log_source {
 
     void init_imgui();
 
-    void draw_tab_instrument();
     void draw_tab_presets();
     void draw_tab_control();
     void draw_tab_preferences();
+
+    void draw_filter_page(widgets::filter_widget *widget,
+                          widgets::filter_group_id group);
 };
 
 } // namespace bbxplug::gui

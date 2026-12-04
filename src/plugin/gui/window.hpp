@@ -15,7 +15,7 @@ class window : public plugwin::window {
     ~window();
 
     gui::controller controller;
-    gui::interface interface;
+    gui::interface *interface;
 
     virtual void event(plugwin::window_event event) override;
     virtual void draw() override;

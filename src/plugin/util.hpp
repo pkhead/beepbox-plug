@@ -5,6 +5,30 @@
 
 namespace bbxplug::util {
 
+// b must be a positive number
+inline float fwrapf(float a, float b) {
+    float mod = fmodf(a, b);
+    if (mod < 0.0) return b + mod;
+    return mod;
+}
+
+template <typename T>
+inline T clamp(T v, T min = 0, T max = 1) {
+    if (v < min) return min;
+    if (v > max) return max;
+    return v;
+}
+
+template <typename T>
+inline T min(T a, T b) {
+    return (a < b) ? a : b;
+}
+
+template <typename T>
+inline T max(T a, T b) {
+    return (a > b) ? a : b;
+}
+
 struct hsv {
   public:
     float h;

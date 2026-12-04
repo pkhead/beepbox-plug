@@ -3,6 +3,7 @@
 #include <imgui/imgui.h>
 
 #include "../util.hpp"
+#include "instr_interface.hpp"
 
 // #include "plugin_controller.hpp"
 // #include "gfx.hpp"
@@ -80,13 +81,16 @@ static const uint16_t lr_arrow_symbol[] = {
 window::window(const clap_plugin_t *plugin, const clap_host_t *host,
                audio::device *inst, bbxs_context_s *bb_context)
     : plugwin::window(GUI_DEFAULT_WIDTH, GUI_DEFAULT_HEIGHT, "BeepBox"),
-      controller(inst, bb_context), interface(&controller) {
+      controller(inst, bb_context) {
     controller.sync_plugin_state();
+    interface = new instr_interface(&controller);
     // gui->control.popupContextMenu = params->show_context_menu;
     // gui->control.pluginUserdata = params->userdata;
 }
 
-window::~window() {}
+window::~window() {
+    delete interface;
+}
 
 #define GET_PIXEL(x, y) (((y) * width) + (x)) * 4
 static void symbol_patch(unsigned char *pixels, int width, int height,
@@ -284,17 +288,17 @@ void window::event(plugwin::window_event ev) {
         break;
     }
 
-    interface.event(ev);
+    interface->event(ev);
 }
 
-void window::draw() { interface.draw(); }
+void window::draw() { interface->draw(); }
 
 void window::update_color(clap_color_t color) {
     if (color.alpha == 0) {
-        interface.use_custom_color = false;
+        interface->use_custom_color = false;
     } else {
-        interface.use_custom_color = true;
-        interface.custom_color =
+        interface->use_custom_color = true;
+        interface->custom_color =
             util::color((float)color.red / 255.f, (float)color.green / 255.f,
                         (float)color.blue / 255.f);
     }

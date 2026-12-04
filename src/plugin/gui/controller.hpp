@@ -1,11 +1,13 @@
 #pragma once
+#include <beepbox_synth.h>
 #include <plugwin/window.hpp>
 #include <unordered_map>
+#include <vector>
 
+#include "../audio/device.hpp"
+#include "../log_source.hpp"
 #include "../params.hpp"
 #include "../util.hpp"
-#include "../log_source.hpp"
-#include "../audio/device.hpp"
 
 namespace bbxplug::gui {
 
@@ -19,7 +21,7 @@ class controller : public log_source {
 
     inline audio::device *get_device() const { return device; }
     inline bbxs_synth_type_e get_synth_type() const { return synth_type; }
-    
+
     inline double get_param(param_id id) {
         const auto &it = params.find(id);
         if (it == params.end()) return NAN;
@@ -30,6 +32,8 @@ class controller : public log_source {
     void param_change(param_id id, double new_value);
     void param_gesture_end(param_id id);
     void show_host_context_menu(int mouse_x, int mouse_y, param_id param);
+
+    std::vector<bbxs_envelope_s> envelopes;
 
   protected:
     audio::device *const device;
