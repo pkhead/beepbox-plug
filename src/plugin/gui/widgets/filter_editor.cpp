@@ -18,8 +18,8 @@
 
 using namespace bbxplug::gui::widgets;
 
-void filter_editor::draw(controller *ctrl, filter_group_id filter_group,
-                         const char *id, ImVec2 size) {
+void filter_editor::draw(const char *id, controller *ctrl,
+                         filter_group_id filter_group, ImVec2 size) {
     ImDrawList *draw_list = ImGui::GetWindowDrawList();
     ImVec2 ui_origin = ImGui::GetCursorScreenPos();
     ImVec2 ui_end = ImVec2(ui_origin.x + size.x, ui_origin.y + size.y);

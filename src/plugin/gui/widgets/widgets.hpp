@@ -12,7 +12,7 @@ enum filter_group_id { FILTER_GROUP_EQ, FILTER_GROUP_NOTE };
 
 class filter_editor {
   public:
-    void draw(controller *ctrl, filter_group_id group, const char *id,
+    void draw(const char *id, controller *ctrl, filter_group_id group,
               ImVec2 size);
 
   private:

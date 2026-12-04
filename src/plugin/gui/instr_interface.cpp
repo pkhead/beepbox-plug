@@ -108,7 +108,7 @@ void instr_interface::draw_tab_instrument() {
     ImGui::PopStyleVar(2);
 
     imguix::same_line_right_col();
-    instr_tab.filter_editor.draw(control, widgets::FILTER_GROUP_EQ, "eqctl",
+    instr_tab.filter_editor.draw("eqctl", control, widgets::FILTER_GROUP_EQ,
                                  ImVec2(ImGui::GetContentRegionAvail().x,
                                         ImGui::GetFrameHeight() * 1.75f));
 
