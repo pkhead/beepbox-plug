@@ -1,32 +1,39 @@
 #pragma once
-#include <clap/clap.h>
-#include <plugwin/window.hpp>
-
-#include "../audio/device.hpp"
 #include "../log_source.hpp"
+#include "../util.hpp"
 #include "controller.hpp"
 
 namespace bbxplug::gui {
 
-class interface : public plugwin::window, public log_source {
+class interface : public log_source {
   public:
-    interface(const clap_plugin_t *plugin, const clap_host_t *host,
-              audio::device *inst, bbxs_context_s *bb_context);
-    ~interface();
+    interface(gui::controller *controller);
 
-    virtual void event(plugwin::window_event event) override;
-    virtual void draw() override;
+    bool use_custom_color = false;
+    util::color custom_color;
 
-    void update_color(clap_color_t color);
-    void sync_plugin_state();
+    void event(plugwin::window_event ev);
+    void draw();
 
-    inline audio::device *get_device() const { return audio_dev; }
+  protected:
+    gui::controller *control;
 
-    gui::controller controller;
+    struct {
+        bool show_pan_delay = false;
+    } instr_page = {};
 
-  private:
-    void setup_graphics();
-    audio::device *const audio_dev;
+    void param_item_controls(param_id id);
+
+    double slider_parameter(bbxplug::param_id param_id, const char *id,
+                            float v_min, float v_max, const char *fmt = "%.3f",
+                            bool normalized = false);
+
+    void init_imgui();
+
+    void draw_tab_instrument();
+    void draw_tab_presets();
+    void draw_tab_control();
+    void draw_tab_preferences();
 };
 
 } // namespace bbxplug::gui

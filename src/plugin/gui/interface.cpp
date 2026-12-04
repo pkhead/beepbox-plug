@@ -1,311 +1,193 @@
-#include "interface.hpp"
+#include "controller.hpp"
 
-#include <cstring>
+#include <beepbox_synth.h>
 #include <imgui/imgui.h>
 
-#include "../util.hpp"
+#include "../params.hpp"
+#include "interface.hpp"
+#include "widgets.hpp"
 
-// #include "plugin_controller.hpp"
-// #include "gfx.hpp"
-// #include "exstate_alloc.hpp"
 
-#define GUI_DEFAULT_WIDTH 240
-#define GUI_DEFAULT_HEIGHT 360
-#define GUI_RATIO_X 2
-#define GUI_RATIO_Y 3
+#define CPARAM(MODULE, NAME) BBXPLUG_CTLPARAM(MODULE, NAME)
+#define PARAM(MODULE, NAME) param_global_id(bbxplug::MODULE_##MODULE, NAME)
 
 using namespace bbxplug::gui;
 
 // clang-format off
-static const uint8_t left_arrow_symbol[] = {
-    0b000000,
-    0b000000,
-    0b001000,
-    0b010000,
-    0b111111,
-    0b010000,
-    0b001000,
-    0b000000,
-    0b000000,
-    0b000000,
-    0b000000,
-    0b000000,
-};
-
-static const uint8_t right_arrow_symbol[] = {
-    0b000000,
-    0b000000,
-    0b000100,
-    0b000010,
-    0b111111,
-    0b000010,
-    0b000100,
-    0b000000,
-    0b000000,
-    0b000000,
-    0b000000,
-    0b000000,
-};
-
-static const uint8_t feedback_symbol[] = {
-    0b000000,
-    0b000000,
-    0b101110,
-    0b110001,
-    0b111001,
-    0b000001,
-    0b010001,
-    0b001110,
-    0b000000,
-    0b000000,
-    0b000000,
-    0b000000,
-};
-
-static const uint16_t lr_arrow_symbol[] = {
-    0b0000000000000,
-    0b0000000000000,
-    0b0001000000100,
-    0b0010000000010,
-    0b0111111111111,
-    0b0010000000010,
-    0b0001000000100,
-    0b0000000000000,
-    0b0000000000000,
-    0b0000000000000,
-    0b0000000000000,
-    0b0000000000000,
-};
+const char IMGUI_DEFAULT_INI[] =
+    "[Window][WindowOverViewport_11111111]\n"
+    "Pos=0,0\n"
+    "Collapsed=0\n"
+    "\n"
+    "[Window][Instrument]\n"
+    "Pos=0,0\n"
+    "Collapsed=0\n"
+    "DockId=0x08BD597D,0\n"
+    "\n"
+    "[Window][Control]\n"
+    "Pos=0,0\n"
+    "Collapsed=0\n"
+    "DockId=0x08BD597D,1\n"
+    "\n"
+    "[Window][Presets]\n"
+    "Pos=0,0\n"
+    "Collapsed=0\n"
+    "DockId=0x08BD597D,2\n"
+    "\n"
+    "[Window][Preferences]\n"
+    "Pos=0,0\n"
+    "Collapsed=0\n"
+    "DockId=0x08BD597D,3\n"
+    "\n"
+    "[Window][Debug##Default]\n"
+    "Pos=60,60\n"
+    "Collapsed=0\n"
+    "\n"
+    "[Docking][Data]\n"
+    "DockSpace ID=0x08BD597D Window=0x1BBC0F80 CentralNode=1 Selected=0xCFD073F6\n";
 // clang-format on
 
-#define GET_PIXEL(x, y) (((y) * width) + (x)) * 4
-static void symbol_patch(unsigned char *pixels, int width, int height,
-                         void *userdata) {
-    int *idList = (int *)userdata;
+interface::interface(gui::controller *controller) : control(controller) {}
 
-    ImGuiIO &io = ImGui::GetIO();
-
-#define CREATE_SIZE(SYMBOL, INDEX, WIDTH, HEIGHT)                              \
-    rect = io.Fonts->GetCustomRectByIndex(idList[INDEX]);                      \
-    for (int y = 0; y < HEIGHT; y++) {                                         \
-        for (int x = 0; x < WIDTH; x++) {                                      \
-            int pixIndex = GET_PIXEL(rect->X + x, rect->Y + y);                \
-                                                                               \
-            pixels[pixIndex] = 255;                                            \
-            pixels[pixIndex + 1] = 255;                                        \
-            pixels[pixIndex + 2] = 255;                                        \
-            pixels[pixIndex + 3] =                                             \
-                ((SYMBOL[y] >> ((WIDTH - 1) - x)) & 1) ? 255 : 0;              \
-        }                                                                      \
-    }
-#define CREATE(SYMBOL, INDEX) CREATE_SIZE(SYMBOL, INDEX, 6, 12)
-
-    // left arrow
-    ImFontAtlasCustomRect *rect;
-    CREATE(left_arrow_symbol, 0);
-    CREATE(right_arrow_symbol, 1);
-    CREATE(feedback_symbol, 2);
-    CREATE_SIZE(lr_arrow_symbol, 3, 13, 12);
-
-#undef CREATE_SIZE
-#undef CREATE
+void interface::init_imgui() {
+    ImGui::GetStyle().SeparatorTextAlign = ImVec2(0.5, 0.5);
+    ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_DockingEnable;
+    ImGui::LoadIniSettingsFromMemory(IMGUI_DEFAULT_INI);
 }
-
-void interface::setup_graphics() {
-    // patch symbols to font atlas
-    ImGuiIO &io = ImGui::GetIO();
-
-    ImFont *font = io.Fonts->AddFontDefault();
-
-    int glyphIds[4];
-    glyphIds[0] = io.Fonts->AddCustomRectFontGlyph(
-        font, 0x2190, 6, 12, 7.f, ImVec2(0.f, 2.f)); // left arrow
-    glyphIds[1] = io.Fonts->AddCustomRectFontGlyph(
-        font, 0x2192, 6, 12, 7.f, ImVec2(0.f, 2.f)); // right arrow
-    glyphIds[2] = io.Fonts->AddCustomRectFontGlyph(
-        font, 0x27F2, 6, 12, 7.f, ImVec2(0.f, 2.f)); // loop symbol
-    glyphIds[3] = io.Fonts->AddCustomRectFontGlyph(
-        font, 0x2194, 13, 12, 14.f, ImVec2(0.f, 2.f)); // <-> symbol
-    io.Fonts->Build();
-
-    uint8_t *pixels;
-    int width;
-    int height;
-    io.Fonts->GetTexDataAsRGBA32(&pixels, &width, &height);
-    symbol_patch(pixels, width, height, (void *)glyphIds);
-}
-
-static ImGuiKey keyToImgui(plugwin::key key) {
-    switch (key) {
-        // clang-format off
-        case plugwin::KEY_LEFT: return ImGuiKey_LeftArrow;
-        case plugwin::KEY_RIGHT: return ImGuiKey_RightArrow;
-        case plugwin::KEY_UP: return ImGuiKey_UpArrow;
-        case plugwin::KEY_DOWN: return ImGuiKey_DownArrow;
-        case plugwin::KEY_PAGE_UP: return ImGuiKey_PageUp;
-        case plugwin::KEY_PAGE_DOWN: return ImGuiKey_PageDown;
-        case plugwin::KEY_HOME: return ImGuiKey_Home;
-        case plugwin::KEY_END: return ImGuiKey_End;
-        case plugwin::KEY_INSERT: return ImGuiKey_Insert;
-        case plugwin::KEY_DELETE: return ImGuiKey_Delete;
-        case plugwin::KEY_BACKSPACE: return ImGuiKey_Backspace;
-        case plugwin::KEY_SPACE: return ImGuiKey_Space;
-        case plugwin::KEY_ENTER: return ImGuiKey_Enter;
-        case plugwin::KEY_ESCAPE: return ImGuiKey_Escape;
-        case plugwin::KEY_LEFT_CONTROL: return ImGuiKey_LeftCtrl;
-        case plugwin::KEY_LEFT_SHIFT: return ImGuiKey_LeftShift;
-        case plugwin::KEY_LEFT_ALT: return ImGuiKey_LeftAlt;
-        case plugwin::KEY_LEFT_SUPER: return ImGuiKey_LeftSuper;
-        case plugwin::KEY_RIGHT_CONTROL: return ImGuiKey_RightCtrl;
-        case plugwin::KEY_RIGHT_SHIFT: return ImGuiKey_RightShift;
-        case plugwin::KEY_RIGHT_ALT: return ImGuiKey_RightAlt;
-        case plugwin::KEY_RIGHT_SUPER: return ImGuiKey_RightSuper;
-        case plugwin::KEY_ZERO: return ImGuiKey_0;
-        case plugwin::KEY_ONE: return ImGuiKey_1;
-        case plugwin::KEY_TWO: return ImGuiKey_2;
-        case plugwin::KEY_THREE: return ImGuiKey_3;
-        case plugwin::KEY_FOUR: return ImGuiKey_4;
-        case plugwin::KEY_FIVE: return ImGuiKey_5;
-        case plugwin::KEY_SIX: return ImGuiKey_6;
-        case plugwin::KEY_SEVEN: return ImGuiKey_7;
-        case plugwin::KEY_EIGHT: return ImGuiKey_8;
-        case plugwin::KEY_NINE: return ImGuiKey_9;
-        case plugwin::KEY_A: return ImGuiKey_A;
-        case plugwin::KEY_B: return ImGuiKey_B;
-        case plugwin::KEY_C: return ImGuiKey_C;
-        case plugwin::KEY_D: return ImGuiKey_D;
-        case plugwin::KEY_E: return ImGuiKey_E;
-        case plugwin::KEY_F: return ImGuiKey_F;
-        case plugwin::KEY_G: return ImGuiKey_G;
-        case plugwin::KEY_H: return ImGuiKey_H;
-        case plugwin::KEY_I: return ImGuiKey_I;
-        case plugwin::KEY_J: return ImGuiKey_J;
-        case plugwin::KEY_K: return ImGuiKey_K;
-        case plugwin::KEY_L: return ImGuiKey_L;
-        case plugwin::KEY_M: return ImGuiKey_M;
-        case plugwin::KEY_N: return ImGuiKey_N;
-        case plugwin::KEY_O: return ImGuiKey_O;
-        case plugwin::KEY_P: return ImGuiKey_P;
-        case plugwin::KEY_Q: return ImGuiKey_Q;
-        case plugwin::KEY_R: return ImGuiKey_R;
-        case plugwin::KEY_S: return ImGuiKey_S;
-        case plugwin::KEY_T: return ImGuiKey_T;
-        case plugwin::KEY_U: return ImGuiKey_U;
-        case plugwin::KEY_V: return ImGuiKey_V;
-        case plugwin::KEY_W: return ImGuiKey_W;
-        case plugwin::KEY_X: return ImGuiKey_X;
-        case plugwin::KEY_Y: return ImGuiKey_Y;
-        case plugwin::KEY_Z: return ImGuiKey_Z;
-        case plugwin::KEY_APOSTROPHE: return ImGuiKey_Apostrophe;
-        case plugwin::KEY_COMMA: return ImGuiKey_Comma;
-        case plugwin::KEY_MINUS: return ImGuiKey_Minus;
-        case plugwin::KEY_PERIOD: return ImGuiKey_Period;
-        case plugwin::KEY_SLASH: return ImGuiKey_Slash;
-        case plugwin::KEY_SEMICOLON: return ImGuiKey_Semicolon;
-        case plugwin::KEY_EQUAL: return ImGuiKey_Equal;
-        case plugwin::KEY_LEFT_BRACKET: return ImGuiKey_LeftBracket;
-        case plugwin::KEY_BACKSLASH: return ImGuiKey_Backslash;
-        case plugwin::KEY_RIGHT_BRACKET: return ImGuiKey_RightBracket;
-        case plugwin::KEY_GRAVE_ACCENT: return ImGuiKey_GraveAccent;
-        case plugwin::KEY_CAPS_LOCK: return ImGuiKey_CapsLock;
-        case plugwin::KEY_SCROLL_LOCK: return ImGuiKey_ScrollLock;
-        case plugwin::KEY_NUM_LOCK: return ImGuiKey_NumLock;
-        case plugwin::KEY_PRINT_SCREEN: return ImGuiKey_PrintScreen;
-        default: return ImGuiKey_None;
-        // clang-format on
-    }
-}
-
-interface::interface(const clap_plugin_t *plugin, const clap_host_t *host,
-                     audio::device *inst, bbxs_context_s *bb_context)
-    : plugwin::window(GUI_DEFAULT_WIDTH, GUI_DEFAULT_HEIGHT, "BeepBox"),
-      audio_dev(inst),
-      controller(this) {
-    const auto log = [](clap_log_severity sev, const char *msg, void *ud) {
-        interface *self = (interface *)ud;
-        self->log_msg(sev, "%s", msg);
-    };
-    controller.set_log_handler(log, this);
-    
-    controller.sync();
-    // gui->control.popupContextMenu = params->show_context_menu;
-    // gui->control.pluginUserdata = params->userdata;
-}
-
-interface::~interface() {}
 
 void interface::event(plugwin::window_event ev) {
-    ImGuiIO &io = ImGui::GetIO();
-
     switch (ev.type) {
-    case plugwin::window_event::MOUSE_MOVE: {
-        double scl = get_display_scale();
-        io.AddMousePosEvent((float)(ev.x / scl), (float)(ev.y / scl));
-        request_redraw();
-        break;
-    }
-
-    case plugwin::window_event::MOUSE_DOWN:
-        io.AddMouseButtonEvent(ev.button, true);
-        request_redraw();
-        break;
-
-    case plugwin::window_event::MOUSE_UP:
-        io.AddMouseButtonEvent(ev.button, false);
-
-        // recalculate the frame two more times after releasing the button
-        // as imgui sometimes defers actions to the next frame.
-        // (and then wait an extra frame in case layout changed from this
-        // action, in which case it will fix the scroll position on the frame
-        // afterwards)
-        request_redraw(2);
-        break;
-
-    case plugwin::window_event::MOUSE_WHEEL:
-        io.AddMouseWheelEvent((float)ev.x, (float)ev.y);
-        request_redraw();
-        break;
-
-    case plugwin::window_event::KEY_DOWN:
-        io.AddKeyEvent(keyToImgui(ev.key), true);
-        request_redraw();
-        break;
-
-    case plugwin::window_event::KEY_UP:
-        io.AddKeyEvent(keyToImgui(ev.key), false);
-        request_redraw();
-        break;
-
     case plugwin::window_event::REALIZE:
-        setup_graphics();
+        init_imgui();
 
-        // request extra frame, since the ImGui menu bar does not appear
-        // on the first ever frame
-        request_redraw(1);
-        break;
-
-    case plugwin::window_event::UNREALIZE:
-        // closeGraphics(window);
-        break;
-
-    case plugwin::window_event::IDLE:
+    default:
         break;
     }
-
-    controller.event(ev);
 }
 
-void interface::draw() { controller.draw(); }
+void interface::draw_tab_instrument() {
+    widgets::close_button("CloseTab");
+    ImGui::SameLine();
+    ImGui::SeparatorText("Instrument");
 
-void interface::sync_plugin_state() { controller.sync(); }
+    // type
+    static const char *types[BBXS_SYNTH_COUNT] = {
+        "chip wave", "pulse width", "supersaw",    "harmonics", "picked string",
+        "spectrum",  "FM",          "custom chip", "noise"};
 
-void interface::update_color(clap_color_t color) {
-    if (color.alpha == 0) {
-        controller.use_custom_color = false;
-    } else {
-        controller.use_custom_color = true;
-        controller.custom_color =
-            util::color((float)color.red / 255.f, (float)color.green / 255.f,
-                        (float)color.blue / 255.f);
+    ImGui::AlignTextToFramePadding();
+    ImGui::Text("Type");
+
+    widgets::same_line_right_col();
+    ImGui::SetNextItemWidth(-FLT_MIN);
+    int curType = CPARAM(SYNTH, TYPE);
+    if (ImGui::Combo("##gentype", &curType, types, BBXS_SYNTH_COUNT)) {
+        control->param_gesture_begin(CPARAM(SYNTH, TYPE));
+        control->param_change(CPARAM(SYNTH, TYPE), (double)curType);
+        control->param_gesture_end(CPARAM(SYNTH, TYPE));
     }
+
+    // volume
+    ImGui::AlignTextToFramePadding();
+    ImGui::Text("Volume");
+    widgets::same_line_right_col();
+    ImGui::SetNextItemWidth(-FLT_MIN);
+    slider_parameter(PARAM(VOLUME, BBXS_VOLUME_PARAM_VOLUME), "##volume", -25.0,
+                     25.0, "%.0f");
+
+    // panning
+    ImGui::AlignTextToFramePadding();
+    ImGui::Text("Panning");
+    ImGui::SameLine();
+    if (widgets::small_arrow_button("PanningArrowButton", ImGuiDir_Down))
+        instr_page.show_pan_delay = !instr_page.show_pan_delay;
+
+    widgets::same_line_right_col();
+    ImGui::SetNextItemWidth(-FLT_MIN);
+    slider_parameter(PARAM(PANNING, BBXS_PANNING_PARAM_PAN), "##panning", 0.f,
+                     BBXS_PAN_VALUE_MAX, "%.0f");
+
+    // pan delay
+    if (instr_page.show_pan_delay) {
+        ImGui::AlignTextToFramePadding();
+        ImGui::Bullet();
+        ImGui::Text("Delay");
+        widgets::same_line_right_col();
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        slider_parameter(PARAM(PANNING, BBXS_PANNING_PARAM_PAN_DELAY),
+                         "##panDelay", 0.f, BBXS_PAN_DELAY_MAX, "%.0f");
+    }
+}
+
+void interface::draw_tab_presets() { ImGui::SeparatorText("Presets"); }
+
+void interface::draw_tab_control() { ImGui::SeparatorText("Plugin Control"); }
+
+void interface::draw_tab_preferences() { ImGui::SeparatorText("Preferences"); }
+
+void interface::draw() {
+    ImGui::DockSpaceOverViewport(0, nullptr, ImGuiDockNodeFlags_NoUndocking);
+
+    if (ImGui::Begin("Presets", nullptr, ImGuiWindowFlags_None))
+        draw_tab_presets();
+    ImGui::End();
+
+    if (ImGui::Begin("Control", nullptr, ImGuiWindowFlags_None))
+        draw_tab_control();
+    ImGui::End();
+
+    if (ImGui::Begin("Preferences", nullptr, ImGuiWindowFlags_None))
+        draw_tab_preferences();
+    ImGui::End();
+
+    // create this last so that, on initialization, imgui will focus this window
+    if (ImGui::Begin("Instrument", nullptr, ImGuiWindowFlags_None))
+        draw_tab_instrument();
+    ImGui::End();
+}
+
+void interface::param_item_controls(param_id id) {}
+
+double interface::slider_parameter(bbxplug::param_id param_id, const char *id,
+                                    float v_min, float v_max, const char *fmt,
+                                    bool normalized) {
+    double v = control->get_param(param_id);
+    float floatv = (float)v;
+    if (normalized) {
+        floatv = (v_max - v_min) * floatv + v_min;
+    }
+
+    bool changed;
+
+    // if format is "%.0f", use an int slider instead of a float. this is
+    // because ImGui will sometimes display -0 instead of 0 which is
+    // undesirable.
+    if (!std::strcmp(fmt, "%.0f")) {
+        int iv_min = (int)ceil(v_min);
+        int iv_max = (int)floor(v_max);
+        int intv = (int)floatv;
+        changed = false;
+        if (ImGui::SliderInt(id, &intv, iv_min, iv_max)) {
+            floatv = (float)intv;
+            changed = true;
+        }
+    } else {
+        changed = ImGui::SliderFloat(id, &floatv, v_min, v_max, fmt);
+    }
+
+    if (ImGui::IsItemActivated()) {
+        control->param_gesture_begin(param_id);
+    }
+
+    if (changed) {
+        if (normalized) floatv = (floatv - v_min) / (v_max - v_min);
+        control->param_change(param_id, (double)floatv);
+    }
+
+    if (ImGui::IsItemDeactivated()) {
+        control->param_gesture_end(param_id);
+    }
+
+    param_item_controls(param_id);
+    return changed;
 }

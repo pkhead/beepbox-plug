@@ -361,9 +361,9 @@ bool plugin::gui_get_preferred_api(const char **api, bool *is_floating) {
 }
 
 bool plugin::gui_create(const char *api, bool is_floating) {
-    interface = new (std::nothrow)
-        gui::interface(&clap_plugin, host, instrument, bbxs_ctx);
-    if (!interface) return false;
+    gui_window = new (std::nothrow)
+        gui::window(&clap_plugin, host, instrument, bbxs_ctx);
+    if (!gui_window) return false;
 
     if (host_log) {
         const auto gui_log = [](clap_log_severity sev, const char *msg,
@@ -371,23 +371,24 @@ bool plugin::gui_create(const char *api, bool is_floating) {
             plugin *plug = (plugin *)ud;
             plug->host_log->log(plug->host, sev, msg);
         };
-        interface->set_log_handler(gui_log, this);
+        gui_window->controller.set_log_handler(gui_log, this);
+        gui_window->interface.set_log_handler(gui_log, this);
     }
 
     return true;
 }
 
 void plugin::gui_destroy() {
-    delete interface;
-    interface = nullptr;
+    delete gui_window;
+    gui_window = nullptr;
 }
 
 bool plugin::gui_set_scale(double scale) { return false; }
 
 bool plugin::gui_get_size(uint32_t *width, uint32_t *height) {
-    if (!interface) return false;
-    *width = (uint32_t)interface->get_width();
-    *height = (uint32_t)interface->get_height();
+    if (!gui_window) return false;
+    *width = (uint32_t)gui_window->get_width();
+    *height = (uint32_t)gui_window->get_height();
     return true;
 }
 
@@ -409,7 +410,7 @@ bool plugin::gui_adjust_size(uint32_t *width, uint32_t *height) {
 bool plugin::gui_set_size(uint32_t width, uint32_t height) { return false; }
 
 bool plugin::gui_set_parent(const clap_window_t *window) {
-    if (!interface) return false;
+    if (!gui_window) return false;
 
     void *handle;
 #ifdef PLUGWIN_API_WIN32
@@ -425,12 +426,12 @@ bool plugin::gui_set_parent(const clap_window_t *window) {
 #    error "No graphics API chosen"
 #endif
 
-    interface->set_parent(handle);
+    gui_window->set_parent(handle);
     return true;
 }
 
 bool plugin::gui_set_transient(const clap_window_t *window) {
-    if (!interface) return false;
+    if (!gui_window) return false;
 
     void *handle;
 #ifdef PLUGWIN_API_WIN32
@@ -446,24 +447,24 @@ bool plugin::gui_set_transient(const clap_window_t *window) {
 #    error "No graphics API chosen"
 #endif
 
-    interface->set_transient_parent(handle);
+    gui_window->set_transient_parent(handle);
     return true;
 }
 
 void plugin::gui_suggest_title(const char *title) {
-    if (!interface) return;
-    interface->set_title(title);
+    if (!gui_window) return;
+    gui_window->set_title(title);
 }
 
 bool plugin::gui_show() {
-    if (!interface) return false;
-    interface->set_visible(true);
+    if (!gui_window) return false;
+    gui_window->set_visible(true);
     return true;
 }
 
 bool plugin::gui_hide() {
-    if (!interface) return false;
-    interface->set_visible(false);
+    if (!gui_window) return false;
+    gui_window->set_visible(false);
     return true;
 }
 

@@ -12,6 +12,7 @@ add_library(${PROJECT_NAME} STATIC
     audio/instr_device_state.cpp
     audio/instr_device_processing.cpp
 
+    gui/window.cpp
     gui/controller.cpp
     gui/interface.cpp
     gui/widgets.cpp

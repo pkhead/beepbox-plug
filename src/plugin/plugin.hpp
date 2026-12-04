@@ -6,7 +6,7 @@
 #include <cstdint>
 
 #include "audio/instr_device.hpp"
-#include "gui/interface.hpp"
+#include "gui/window.hpp"
 
 #ifndef _NDEBUG
 #    define PLUGIN_TRACK_MEMORY
@@ -111,7 +111,7 @@ class plugin {
 
     bbxs_context_s *bbxs_ctx;
     audio::instr_device *instrument;
-    gui::interface *interface = nullptr;
+    gui::window *gui_window = nullptr;
 
     // main->audio CLAP event queue
     // (used when loading state)

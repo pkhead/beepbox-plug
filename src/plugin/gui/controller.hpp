@@ -1,11 +1,11 @@
 #pragma once
 #include <plugwin/window.hpp>
 #include <unordered_map>
-#include <cmath>
 
 #include "../params.hpp"
 #include "../util.hpp"
 #include "../log_source.hpp"
+#include "../audio/device.hpp"
 
 namespace bbxplug::gui {
 
@@ -13,46 +13,29 @@ class interface; // forward declaration. see "interface.hpp"
 
 class controller : public log_source {
   public:
-    controller(gui::interface *interface);
+    controller(audio::device *device, bbxs_context_s *bbxs_ctx);
 
-    void event(plugwin::window_event ev);
-    void draw();
-    void sync();
+    void sync_plugin_state();
 
-    bool use_custom_color = false;
-    util::color custom_color;
-
-  protected:
-    gui::interface *const interface;
-
-    bbxs_synth_type_e synth_type = (bbxs_synth_type_e)-1;
-    std::unordered_map<param_id, double> params;
-
-    struct {
-      bool show_pan_delay = false;
-    } instr_page = {};
-
+    inline audio::device *get_device() const { return device; }
+    inline bbxs_synth_type_e get_synth_type() const { return synth_type; }
+    
     inline double get_param(param_id id) {
-      const auto &it = params.find(id);
-      if (it == params.end()) return NAN;
-      return it->second;
+        const auto &it = params.find(id);
+        if (it == params.end()) return NAN;
+        return it->second;
     }
 
     void param_gesture_begin(param_id id);
     void param_change(param_id id, double new_value);
     void param_gesture_end(param_id id);
-    void param_item_controls(param_id id);
+    void show_host_context_menu(int mouse_x, int mouse_y, param_id param);
 
-    double slider_parameter(bbxplug::param_id param_id, const char *id,
-                            float v_min, float v_max, const char *fmt = "%.3f",
-                            bool normalized = false);
+  protected:
+    audio::device *const device;
 
-    void init_imgui();
-
-    void draw_tab_instrument();
-    void draw_tab_presets();
-    void draw_tab_control();
-    void draw_tab_preferences();
+    bbxs_synth_type_e synth_type = (bbxs_synth_type_e)-1;
+    std::unordered_map<param_id, double> params;
 };
 
 } // namespace bbxplug::gui

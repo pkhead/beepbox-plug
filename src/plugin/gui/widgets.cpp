@@ -1,7 +1,5 @@
-#include "widgets.hpp"
-
 #define IMGUI_DEFINE_MATH_OPERATORS
-#include <imgui/imgui.h>
+#include "widgets.hpp"
 
 namespace bbxplug::gui::widgets {
 
@@ -33,6 +31,14 @@ bool close_button(const char *id) {
 void same_line_right_col() {
     ImGui::SameLine();
     ImGui::SetCursorPosX(ImGui::GetFontSize() * 7.f);
+}
+
+bool small_arrow_button(const char *id, ImGuiDir dir) {
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(0.f, 0.f));
+    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 3.f);
+    bool s = ImGui::ArrowButton(id, dir);
+    ImGui::PopStyleVar();
+    return s;
 }
 
 } // namespace bbxplug::gui::widgets
