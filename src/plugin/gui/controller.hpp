@@ -79,7 +79,6 @@ class controller : public log_source {
     void param_gesture_begin(param_id id);
     void param_change(param_id id, double new_value);
     void param_gesture_end(param_id id);
-    void show_host_context_menu(int mouse_x, int mouse_y, param_id param);
 
     std::vector<bbxs_envelope_s> envelopes;
 

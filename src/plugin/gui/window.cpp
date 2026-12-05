@@ -81,9 +81,9 @@ static const uint16_t lr_arrow_symbol[] = {
 window::window(const clap_plugin_t *plugin, const clap_host_t *host,
                audio::device *inst, bbxs_context_s *bb_context)
     : plugwin::window(GUI_DEFAULT_WIDTH, GUI_DEFAULT_HEIGHT, "BeepBox"),
-      controller(host, inst, bb_context) {
+      controller(host, inst, bb_context), clap_host(host) {
     controller.sync_plugin_state();
-    interface = new instr_interface(&controller);
+    interface = new instr_interface(&controller, this);
     // gui->control.popupContextMenu = params->show_context_menu;
     // gui->control.pluginUserdata = params->userdata;
 }
@@ -303,5 +303,27 @@ void window::update_color(clap_color_t color) {
         interface->custom_color =
             util::color((float)color.red / 255.f, (float)color.green / 255.f,
                         (float)color.blue / 255.f);
+    }
+}
+
+void window::show_host_context_menu(int pos_x, int pos_y, param_id param) {
+    auto host_context_menu =
+        (const clap_host_context_menu_t *)clap_host->get_extension(
+            clap_host, CLAP_EXT_CONTEXT_MENU);
+    if (!host_context_menu) return;
+
+    if (host_context_menu->can_popup(clap_host)) {
+        clap_context_menu_target_t target = {
+            .kind = CLAP_CONTEXT_MENU_TARGET_KIND_PARAM,
+            .id = param,
+        };
+
+        if (is_floating()) {
+            auto window_pos = get_position();
+            pos_x += window_pos.x;
+            pos_y += window_pos.y;
+        }
+
+        host_context_menu->popup(clap_host, &target, 0, pos_x, pos_y);
     }
 }

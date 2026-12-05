@@ -5,6 +5,7 @@
 
 #include "../params.hpp"
 #include "controller.hpp"
+#include "window.hpp"
 
 #define CPARAM(MODULE, NAME) BBXPLUG_CTLPARAM(MODULE, NAME)
 #define PARAM(MODULE, NAME) param_global_id(bbxplug::MODULE_##MODULE, NAME)
@@ -45,7 +46,8 @@ const char IMGUI_DEFAULT_INI[] =
     "DockSpace ID=0x08BD597D Window=0x1BBC0F80 CentralNode=1 Selected=0xCFD073F6\n";
 // clang-format on
 
-interface::interface(gui::controller *controller) : control(controller) {}
+interface::interface(gui::controller *controller, gui::window *window)
+    : control(controller), window(window) {}
 
 void interface::init_imgui() {
     ImGui::GetStyle().SeparatorTextAlign = ImVec2(0.5, 0.5);
@@ -85,7 +87,12 @@ void interface::draw() {
     ImGui::End();
 }
 
-void interface::param_item_controls(param_id id) {}
+void interface::param_item_controls(param_id id) {
+    if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
+        ImVec2 mpos = ImGui::GetMousePos();
+        window->show_host_context_menu(mpos.x, mpos.y, id);
+    }
+}
 
 double interface::slider_parameter(bbxplug::param_id param_id, const char *id,
                                    float v_min, float v_max, const char *fmt,

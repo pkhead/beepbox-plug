@@ -9,7 +9,7 @@ namespace bbxplug::gui {
 
 class instr_interface : public interface {
   public:
-    instr_interface(gui::controller *controller);
+    instr_interface(gui::controller *controller, gui::window *window);
 
     void draw() override;
 

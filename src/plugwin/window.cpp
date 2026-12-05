@@ -390,6 +390,17 @@ bool window::realize() {
     return true;
 }
 
+window::point window::get_position() const {
+    PuglPoint point =
+        puglGetPositionHint(PUGL_VIEW(this), PUGL_CURRENT_POSITION);
+    return {.x = point.x, .y = point.y};
+}
+
+bool window::is_floating() const {
+    // note: puglGetParent returns NULL if unrealized
+    return (void *)puglGetParent(PUGL_VIEW(this)) == nullptr;
+}
+
 bool window::set_parent(void *new_parent) {
     if (is_realized) return false;
 

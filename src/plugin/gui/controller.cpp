@@ -175,8 +175,3 @@ void controller::mark_param_dirty(param_id id) {
     BBXPLUG_LOG_WARN(
         "controller::mark_param_dirty: could not find parameter %i. What.", id);
 }
-
-void controller::show_host_context_menu(int mouse_x, int mouse_y,
-                                        param_id param) {
-    BBXPLUG_LOG_WARN("controller::show_host_context_menu: not yet implemented");
-}

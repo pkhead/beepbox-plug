@@ -16,11 +16,13 @@ class window : public plugwin::window {
 
     gui::controller controller;
     gui::interface *interface;
+    const clap_host_t *const clap_host;
 
     virtual void event(plugwin::window_event event) override;
     virtual void draw() override;
 
     void update_color(clap_color_t color);
+    void show_host_context_menu(int pos_x, int pos_y, param_id param);
 
   private:
     void setup_graphics();

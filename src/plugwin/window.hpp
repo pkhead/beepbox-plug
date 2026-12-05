@@ -164,6 +164,8 @@ struct _window_impl;
 
 class window {
   public:
+    struct point { int x, y; };
+
     window(int width, int height, const char *name);
     ~window();
 
@@ -173,6 +175,8 @@ class window {
     inline int get_width() const { return width; }
     inline int get_height() const { return height; };
     inline double get_display_scale() const { return display_scale; }
+    point get_position() const;
+    bool is_floating() const;
 
     bool set_visible(bool visible);
     bool set_title(const char *title);

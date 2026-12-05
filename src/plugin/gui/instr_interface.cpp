@@ -13,8 +13,9 @@
 
 using namespace bbxplug::gui;
 
-instr_interface::instr_interface(gui::controller *controller)
-    : interface(controller) {}
+instr_interface::instr_interface(gui::controller *controller,
+                                 gui::window *window)
+    : interface(controller, window) {}
 
 void instr_interface::draw() {
     interface::draw();

@@ -6,9 +6,12 @@
 
 namespace bbxplug::gui {
 
+// forward declaration of window defined in window.hpp
+class window;
+
 class interface : public log_source {
   public:
-    interface(gui::controller *controller);
+    interface(gui::controller *controller, gui::window *window);
 
     bool use_custom_color = false;
     util::color custom_color;
@@ -18,6 +21,7 @@ class interface : public log_source {
 
   protected:
     gui::controller *control;
+    gui::window *const window;
 
     void param_item_controls(param_id id);
 
