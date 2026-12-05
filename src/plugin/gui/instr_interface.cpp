@@ -21,7 +21,7 @@ void instr_interface::draw() {
     interface::draw();
 
     // create this last so that, on initialization, imgui will focus this window
-    if (ImGui::Begin("Instrument", nullptr, ImGuiWindowFlags_None))
+    if (ImGui::Begin("Instrument", nullptr, ImGuiWindowFlags_NoScrollbar))
         draw_tab_instrument();
     ImGui::End();
 }
