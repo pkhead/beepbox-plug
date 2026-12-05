@@ -7,13 +7,14 @@
 
 #include "audio/instr_device.hpp"
 #include "gui/window.hpp"
+#include "log_source.hpp"
 
 #ifndef _NDEBUG
 #    define PLUGIN_TRACK_MEMORY
 #endif
 
 namespace bbxplug {
-class plugin {
+class plugin : public log_source {
   public:
     plugin(const clap_host_t *host);
     ~plugin();
@@ -115,6 +116,8 @@ class plugin {
 
     void process_gui_event(const gui::event_data &event,
                            const clap_process_t *process);
+
+    static void log_handler(clap_log_severity sev, const char *msg, void *ud);
 
     // main->audio CLAP event queue
     // (used when loading state)

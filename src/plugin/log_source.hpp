@@ -18,7 +18,7 @@ class log_source {
     void set_log_handler(log_handler handler, void *userdata);
 
   protected:
-    void log_msg(clap_log_severity kind, const char *fmt, ...);
+    void log_msg(clap_log_severity kind, const char *fmt, ...) const;
 
   private:
     log_handler _log_handler_func = nullptr;

@@ -11,7 +11,7 @@ void log_source::set_log_handler(log_source::log_handler handler,
     _log_handler_userdata = userdata;
 }
 
-void log_source::log_msg(clap_log_severity kind, const char *fmt, ...) {
+void log_source::log_msg(clap_log_severity kind, const char *fmt, ...) const {
     if (!_log_handler_func) return;
 
     va_list va;

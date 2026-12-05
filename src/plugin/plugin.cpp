@@ -13,7 +13,9 @@
 
 using namespace bbxplug;
 
-plugin::plugin(const clap_host_t *host) : host(host) {}
+plugin::plugin(const clap_host_t *host) : host(host) {
+    set_log_handler(log_handler, this);
+}
 
 bool plugin::init() {
     // Fetch host's extensions here
@@ -56,13 +58,7 @@ bool plugin::init() {
     // }
 
     if (host_log) {
-        // gui_set_log_func(plug->host_log->log, plug->host);
-        const auto inst_log = [](clap_log_severity sev, const char *msg,
-                                 void *ud) {
-            plugin *plug = (plugin *)ud;
-            plug->host_log->log(plug->host, sev, msg);
-        };
-        instrument->set_log_handler(inst_log, this);
+        instrument->set_log_handler(log_handler, this);
 
         const auto bbx_log = [](bbxs_log_severity_e severity, const char *msg,
                                 void *userdata) {
@@ -169,6 +165,11 @@ void plugin::process_gui_event(const gui::event_data &event,
         break;
     }
 }
+
+void plugin::log_handler(clap_log_severity sev, const char *msg, void *ud) {
+    ::plugin *self = (::plugin *)ud;
+    if (self->host_log) self->host_log->log(self->host, sev, msg);
+};
 
 //------------------------------------------------------------------------------
 // audio ports
@@ -412,13 +413,8 @@ bool plugin::gui_create(const char *api, bool is_floating) {
     if (!gui_window) return false;
 
     if (host_log) {
-        const auto gui_log = [](clap_log_severity sev, const char *msg,
-                                void *ud) {
-            plugin *plug = (plugin *)ud;
-            plug->host_log->log(plug->host, sev, msg);
-        };
-        gui_window->controller.set_log_handler(gui_log, this);
-        gui_window->interface->set_log_handler(gui_log, this);
+        gui_window->controller.set_log_handler(log_handler, this);
+        gui_window->interface->set_log_handler(log_handler, this);
     }
 
     return true;
