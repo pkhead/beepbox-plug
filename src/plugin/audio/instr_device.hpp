@@ -5,6 +5,7 @@
 #include <clap/clap.h>
 #include <cstdint>
 #include <unordered_map>
+#include <vector>
 
 #include "device.hpp"
 

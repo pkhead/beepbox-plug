@@ -1,3 +1,5 @@
+#include <algorithm>
+#include <cstdio>
 #include <imgui/imgui.h>
 
 #include "../../params.hpp"

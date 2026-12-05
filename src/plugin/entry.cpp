@@ -219,7 +219,7 @@ static void entry_deinit_guard(void) {
 
 extern "C" {
 // This symbol will be resolved by the host
-CLAP_EXPORT const clap_plugin_entry_t clap_entry = {
+CLAP_EXPORT extern const clap_plugin_entry_t clap_entry = {
     .clap_version = CLAP_VERSION_INIT,
     .init = entry_init_guard,
     .deinit = entry_deinit_guard,

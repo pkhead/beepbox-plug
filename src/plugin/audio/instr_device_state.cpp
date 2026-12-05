@@ -1,4 +1,5 @@
 #include <cassert>
+#include <cstring>
 
 #include "../system.hpp"
 #include "instr_device.hpp"

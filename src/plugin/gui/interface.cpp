@@ -1,6 +1,7 @@
 #include "interface.hpp"
 
 #include <beepbox_synth.h>
+#include <cstring>
 #include <imgui/imgui.h>
 
 #include "../params.hpp"
@@ -71,7 +72,7 @@ void interface::draw_tab_control() { ImGui::SeparatorText("Plugin Control"); }
 
 void interface::draw_tab_preferences() {
     ImGui::SeparatorText("Preferences");
-    
+
     bool dummy = false;
     ImGui::Checkbox("More chip waves", &dummy);
     ImGui::Checkbox("More FM frequencies", &dummy);
