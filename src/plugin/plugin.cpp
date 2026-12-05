@@ -53,6 +53,12 @@ bool plugin::init() {
     instrument->clap_host = host;
     instrument->clap_host_params = host_params;
 
+    const auto event_cb = [](const audio::device::event_data &ev, void *ud) {
+        ::plugin *self = (::plugin *)ud;
+        self->on_device_event(ev);
+    };
+    instrument->set_event_callback(event_cb, this);
+
     // if (plug->host_track_info) {
     //     plugin_track_info_changed(plug);
     // }
@@ -116,9 +122,9 @@ void plugin::reset() {
 
 clap_process_status plugin::process(const clap_process_t *process) {
     if (gui_window) {
-        auto &queue = gui_window->controller.gui_to_plugin;
+        gui::controller &controller = gui_window->controller;
         gui::event_data ev;
-        while (queue.dequeue(ev))
+        while (controller.dequeue_event(&ev))
             process_gui_event(ev, process);
     }
 
@@ -131,37 +137,76 @@ void plugin::process_gui_event(const gui::event_data &event,
                                const clap_process_t *process) {
     switch (event.type) {
     case gui::EVENT_TYPE_PARAM_GESTURE_BEGIN: {
-        clap_event_param_gesture ev = {
+        clap_event_param_gesture cev = {
             .header =
                 {
-                    .size = sizeof(ev),
+                    .size = sizeof(cev),
                     .space_id = CLAP_CORE_EVENT_SPACE_ID,
                     .type = CLAP_EVENT_PARAM_GESTURE_BEGIN,
                 },
-            .param_id = event.gesture.param_id};
-        process->out_events->try_push(process->out_events, &ev.header);
+            .param_id = event.gesture.param_id,
+        };
+        process->out_events->try_push(process->out_events, &cev.header);
         break;
     }
 
     case gui::EVENT_TYPE_PARAM_GESTURE_END: {
-        clap_event_param_gesture ev = {
+        clap_event_param_gesture cev = {
             .header =
                 {
-                    .size = sizeof(ev),
+                    .size = sizeof(cev),
                     .space_id = CLAP_CORE_EVENT_SPACE_ID,
                     .type = CLAP_EVENT_PARAM_GESTURE_END,
                 },
-            .param_id = event.gesture.param_id};
-        process->out_events->try_push(process->out_events, &ev.header);
+            .param_id = event.gesture.param_id,
+        };
+        process->out_events->try_push(process->out_events, &cev.header);
         break;
     }
 
-    case gui::EVENT_TYPE_PARAM_CHANGE:
-        instrument->set_param(event.param_value.param_id,
-                              event.param_value.value, nullptr);
+    case gui::EVENT_TYPE_PARAM_CHANGE: {
+        param_id id = event.param_value.param_id;
+        double value = event.param_value.value;
+
+        BBXPLUG_LOG_INFO("set parameter %i to %.3f", (int)id, value);
+        if (!instrument->set_param(id, value, nullptr)) {
+            BBXPLUG_LOG_ERROR(
+                "plugin::process_gui_event: could not set param %i", id);
+            break;
+        }
+
+        clap_event_param_value cev = {
+            .header =
+                {
+                    .size = sizeof(cev),
+                    .space_id = CLAP_CORE_EVENT_SPACE_ID,
+                    .type = CLAP_EVENT_PARAM_VALUE,
+                },
+            .param_id = (clap_id)id,
+
+            .note_id = -1,
+            .port_index = -1,
+            .channel = -1,
+            .key = -1,
+
+            .value = value,
+        };
+        process->out_events->try_push(process->out_events, &cev.header);
         break;
+    }
 
     default:
+        break;
+    }
+}
+
+void plugin::on_device_event(const audio::device::event_data &ev) {
+    switch (ev.type) {
+    case audio::device::EVENT_TYPE_PARAM_CHANGE:
+        if (gui_window) gui_window->controller.mark_param_dirty(ev.param_id);
+        break;
+    case audio::device::EVENT_TYPE_RESTART:
+        if (gui_window) gui_window->controller.request_resync();
         break;
     }
 }

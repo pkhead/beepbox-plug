@@ -203,9 +203,10 @@ void instr_device::process_event(const clap_event_header_t *hdr,
                 (const clap_event_param_value_t *)hdr;
 
             set_param(ev->param_id, ev->value, ev->cookie);
-            // plugin_params_set_value(plug, ev->param_id, ev->value,
-            //                         SEND_TO_GUI, out_events);
-
+            dispatch_event({
+                .type = EVENT_TYPE_PARAM_CHANGE,
+                .param_id = ev->param_id
+            });
             break;
         }
 

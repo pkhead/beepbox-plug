@@ -285,6 +285,8 @@ void window::event(plugwin::window_event ev) {
         break;
 
     case plugwin::window_event::IDLE:
+        if (controller.idle())
+            request_redraw();
         break;
     }
 

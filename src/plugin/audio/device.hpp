@@ -4,8 +4,8 @@
 #include <clap/clap.h>
 #include <cstdint>
 
-#include "../params.hpp"
 #include "../log_source.hpp"
+#include "../params.hpp"
 
 namespace bbxplug::audio {
 
@@ -13,6 +13,12 @@ namespace bbxplug::audio {
 class device : public log_source {
   public:
     enum type { TYPE_SYNTH, TYPE_EFFECT };
+    enum event_type { EVENT_TYPE_PARAM_CHANGE, EVENT_TYPE_RESTART };
+    struct event_data {
+        event_type type;
+        param_id param_id;
+    };
+    typedef void (*event_callback)(const event_data &ev, void *userdata);
 
     device() {}
     ~device(){};
@@ -46,6 +52,13 @@ class device : public log_source {
     };
     virtual bool load_state(const clap_istream_t *stream) { return false; };
 
+    /// run this callback when an event from the plugin is triggered (e.g. host
+    /// parameter change).
+    inline void set_event_callback(event_callback cb, void *userdata) {
+        _event_cb = cb;
+        _event_cb_userdata = userdata;
+    }
+
   protected:
     virtual void process_transport(const clap_event_transport *transport) {};
     virtual void process_event(const clap_event_header_t *hdr,
@@ -53,6 +66,15 @@ class device : public log_source {
     virtual clap_process_status run(float **output, uint32_t frame_count,
                                     uint32_t start_frame,
                                     const clap_output_events_t *out_events) = 0;
+
+    /// dispatch an event to the plugin
+    inline void dispatch_event(const event_data &ev) const {
+        if (_event_cb) _event_cb(ev, _event_cb_userdata);
+    }
+
+  private:
+    event_callback _event_cb{};
+    void *_event_cb_userdata{};
 };
 
-} // namespace bbxplug
+} // namespace bbxplug::audio

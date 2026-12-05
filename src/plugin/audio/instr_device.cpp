@@ -210,6 +210,11 @@ bool instr_device::commit_type_switch() {
             BBXPLUG_LOG_WARN("commit_type_switch: host does not support "
                              "parameter rescanning");
         }
+        // dispatch restart to gui, which will result in the gui rescanning all
+        // the parameters
+        dispatch_event({
+            .type = EVENT_TYPE_RESTART
+        });
 
         frames_until_next_tick = 0;
     }

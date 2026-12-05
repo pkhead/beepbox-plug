@@ -116,6 +116,7 @@ class plugin : public log_source {
 
     void process_gui_event(const gui::event_data &event,
                            const clap_process_t *process);
+    void on_device_event(const audio::device::event_data &ev);
 
     static void log_handler(clap_log_severity sev, const char *msg, void *ud);
 

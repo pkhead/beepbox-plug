@@ -4,6 +4,7 @@
 #include <plugwin/window.hpp>
 #include <unordered_map>
 #include <vector>
+#include <atomic>
 #include <clap/clap.h>
 
 #include "../audio/device.hpp"
@@ -22,7 +23,6 @@ enum event_type : uint8_t {
     EVENT_TYPE_REMOVE_ENVELOPE,
     EVENT_TYPE_MODIFY_ENVELOPE,
     EVENT_TYPE_UPDATE_EXSTATE,
-    EVENT_TYPE_RESYNC
 };
 
 struct event_data {
@@ -59,9 +59,13 @@ struct event_data {
 class controller : public log_source {
   public:
     controller(const clap_host_t *host, audio::device *device, bbxs_context_s *bbxs_ctx);
+    ~controller();
 
     void sync_plugin_state();
-    void idle();
+
+    // returns true if work was done. this is so the display can then update
+    // in consequence.
+    bool idle();
 
     inline audio::device *get_device() const { return device; }
     inline bbxs_synth_type_e get_synth_type() const { return synth_type; }
@@ -79,20 +83,41 @@ class controller : public log_source {
 
     std::vector<bbxs_envelope_s> envelopes;
 
-    concurrent_queue<event_data, 128> gui_to_plugin;
+    // -- thread-safe stuff --
+    inline void request_resync() {
+        is_resync_requested.store(true, std::memory_order_release);
+    }
+    inline bool dequeue_event(event_data *ev) {
+        return out_events.dequeue(*ev);
+    }
+    void mark_param_dirty(param_id id);
+    // ------------------------
 
   protected:
     const clap_host_t *const host;
     audio::device *const device;
 
-    bool send_event_to_plugin(const event_data &event);
+    bool enqueue_out_event(const event_data &event);
+
+    struct param_dirty_list_entry {
+        param_id id;
+        std::atomic_bool is_dirty;
+    };
 
     bbxs_synth_type_e synth_type = (bbxs_synth_type_e)-1;
     std::unordered_map<param_id, double> params;
 
+    concurrent_queue<event_data, 128> out_events;
     // when gui_to_plugin gets backed up, events get put into this list. this
     // list tries to flush whenever idle is called.
-    std::vector<event_data> gui_to_plugin_overflow;
+    std::vector<event_data> out_events_overflow;
+
+    // can't be STL container because of atomic_bool move semantics
+    param_dirty_list_entry *param_dirty_list;
+    int param_dirty_list_capacity;
+    int param_dirty_list_count;
+
+    std::atomic_bool is_resync_requested;
 };
 
 } // namespace bbxplug::gui

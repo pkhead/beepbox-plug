@@ -40,7 +40,7 @@ void instr_interface::draw_tab_instrument() {
 
     imguix::same_line_right_col();
     ImGui::SetNextItemWidth(-FLT_MIN);
-    int curType = CPARAM(SYNTH, TYPE);
+    int curType = control->get_param(CPARAM(SYNTH, TYPE));
     if (ImGui::Combo("##gentype", &curType, types, BBXS_SYNTH_COUNT)) {
         control->param_gesture_begin(CPARAM(SYNTH, TYPE));
         control->param_change(CPARAM(SYNTH, TYPE), (double)curType);
