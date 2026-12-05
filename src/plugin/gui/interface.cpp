@@ -69,7 +69,15 @@ void interface::draw_tab_presets() { ImGui::SeparatorText("Presets"); }
 
 void interface::draw_tab_control() { ImGui::SeparatorText("Plugin Control"); }
 
-void interface::draw_tab_preferences() { ImGui::SeparatorText("Preferences"); }
+void interface::draw_tab_preferences() {
+    ImGui::SeparatorText("Preferences");
+    
+    bool dummy = false;
+    ImGui::Checkbox("More chip waves", &dummy);
+    ImGui::Checkbox("More FM frequencies", &dummy);
+    ImGui::Checkbox("More envelope presets", &dummy);
+    ImGui::Checkbox("Custom envelopes", &dummy);
+}
 
 void interface::draw() {
     ImGui::DockSpaceOverViewport(0, nullptr, ImGuiDockNodeFlags_NoUndocking);
