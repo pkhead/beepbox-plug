@@ -6,6 +6,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <plugwin/window.hpp>
+#include <new>
 
 #ifdef _MSC_VER
 #    define strncpy(DEST, SRC, LEN) strcpy_s(DEST, LEN, SRC)
