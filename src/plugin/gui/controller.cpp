@@ -1,4 +1,5 @@
 #include <cstring>
+#include <cstddef>
 #include <imgui/imgui.h>
 
 #include "../util.hpp"
@@ -60,16 +61,10 @@ void controller::sync_plugin_state() {
     memcpy(envelopes.data(), bbxs_synth_get_envelope(synth, 0),
            sizeof(bbxs_envelope_s) * envelopes.size());
 
-    /*
-    switch (inst_type) {
-    case BBXS_SYNTH_CUSTOM_CHIP:
-        assert(bbxs_synth_get_exstate_size(inst_type) == sizeof(chipWave));
-        bbxs_synth_get_exstate(synth, (void *)chipWave);
-        break;
-
-    default: break;
-    }
-    */
+    // load exstate
+    size_t exstate_sz = bbxs_synth_get_exstate(synth, nullptr);
+    exstate.resize(exstate_sz);
+    if (exstate_sz) bbxs_synth_get_exstate(synth, exstate.data());
 }
 
 bool controller::enqueue_out_event(const event_data &event) {
@@ -115,6 +110,21 @@ void controller::param_gesture_end(param_id id) {
     });
 }
 
+void *controller::get_exstate(size_t *size) {
+    *size = exstate.size();
+    return exstate.data();
+}
+
+void controller::invalidate_exstate() {
+    size_t alloc_size = sizeof(event_exstate_payload) + exstate.size();
+    auto payload = (event_exstate_payload *)new std::byte[alloc_size]{};
+    memcpy(payload->data, exstate.data(), exstate.size());
+    sent_exstate_payloads.push_back(payload);
+
+    event_data ev = {.type = EVENT_TYPE_UPDATE_EXSTATE, .exstate = payload};
+    enqueue_out_event(ev);
+}
+
 bool controller::idle() {
     bool needs_redraw = false;
 
@@ -157,6 +167,15 @@ bool controller::idle() {
 
             it->second = value;
             needs_redraw = true;
+        }
+    }
+
+    // free used exstate payloads
+    for (ptrdiff_t i = sent_exstate_payloads.size() - 1; i >= 0; i--) {
+        auto payload = sent_exstate_payloads[i];
+        if (payload->is_free.load(std::memory_order_relaxed)) {
+            delete payload;
+            sent_exstate_payloads.erase(sent_exstate_payloads.begin() + i);
         }
     }
 

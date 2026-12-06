@@ -1,17 +1,16 @@
 #pragma once
+#include <atomic>
 #include <beepbox_synth.h>
+#include <clap/clap.h>
 #include <cstdint>
 #include <plugwin/window.hpp>
 #include <unordered_map>
 #include <vector>
-#include <atomic>
-#include <clap/clap.h>
 
 #include "../audio/device.hpp"
 #include "../concurrent_queue.hpp"
 #include "../log_source.hpp"
 #include "../params.hpp"
-
 
 namespace bbxplug::gui {
 
@@ -23,6 +22,11 @@ enum event_type : uint8_t {
     EVENT_TYPE_REMOVE_ENVELOPE,
     EVENT_TYPE_MODIFY_ENVELOPE,
     EVENT_TYPE_UPDATE_EXSTATE,
+};
+
+struct event_exstate_payload {
+    std::atomic_bool is_free;
+    std::byte data[];
 };
 
 struct event_data {
@@ -52,13 +56,14 @@ struct event_data {
             bool active_state;
         } update_module;
 
-        // gui_event_exstate_s *exstate;
+        event_exstate_payload *exstate;
     };
 };
 
 class controller : public log_source {
   public:
-    controller(const clap_host_t *host, audio::device *device, bbxs_context_s *bbxs_ctx);
+    controller(const clap_host_t *host, audio::device *device,
+               bbxs_context_s *bbxs_ctx);
     ~controller();
 
     void sync_plugin_state();
@@ -79,6 +84,9 @@ class controller : public log_source {
     void param_gesture_begin(param_id id);
     void param_change(param_id id, double new_value);
     void param_gesture_end(param_id id);
+
+    void *get_exstate(size_t *size);
+    void invalidate_exstate();
 
     std::vector<bbxs_envelope_s> envelopes;
 
@@ -105,11 +113,13 @@ class controller : public log_source {
 
     bbxs_synth_type_e synth_type = (bbxs_synth_type_e)-1;
     std::unordered_map<param_id, double> params;
+    std::vector<std::byte> exstate;
 
     concurrent_queue<event_data, 128> out_events;
     // when gui_to_plugin gets backed up, events get put into this list. this
     // list tries to flush whenever idle is called.
     std::vector<event_data> out_events_overflow;
+    std::vector<event_exstate_payload *> sent_exstate_payloads;
 
     // can't be STL container because of atomic_bool move semantics
     param_dirty_list_entry *param_dirty_list;

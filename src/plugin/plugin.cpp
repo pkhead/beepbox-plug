@@ -196,6 +196,14 @@ void plugin::process_gui_event(const gui::event_data &event,
         break;
     }
 
+    case gui::EVENT_TYPE_UPDATE_EXSTATE: {
+        gui::event_exstate_payload *payload = event.exstate;
+        bbxs_synth_s *synth = (bbxs_synth_s *)instrument->get_bbxs_object();
+        bbxs_synth_set_exstate(synth, payload->data);
+        event.exstate->is_free.store(true, std::memory_order_relaxed);
+        break;
+    }
+
     default:
         break;
     }
