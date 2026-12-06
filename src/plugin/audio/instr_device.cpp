@@ -10,7 +10,7 @@ using namespace bbxplug;
 using namespace bbxplug::audio;
 
 // must be in same order as the MODULE_* enums for effects
-static constexpr bbxs_effect_type_e EFFECTS[] = {
+static const bbxs_effect_type_e EFFECTS[] = {
     BBXS_EFFECT_PANNING, BBXS_EFFECT_DISTORTION, BBXS_EFFECT_BITCRUSHER,
     BBXS_EFFECT_CHORUS,  BBXS_EFFECT_ECHO,       BBXS_EFFECT_REVERB,
     BBXS_EFFECT_EQ,      BBXS_EFFECT_VOLUME,
@@ -47,10 +47,7 @@ bool instr_device::init(bbxs_synth_type_e p_type, bool enable_switching) {
     synth = bbxs_synth_new(bbxs_ctx, type);
     if (!synth) return false;
 
-    for (int i = 0; i < sizeof(EFFECTS) / sizeof(*EFFECTS); ++i) {
-        enabled_effects[i] = false;
-        running_effects[i] = false;
-
+    for (int i = 0; i < sizeof(EFFECTS)/sizeof(*EFFECTS); ++i) {
         effect_modules[i] = bbxs_effect_new(bbxs_ctx, EFFECTS[i]);
         if (!effect_modules[i]) return false;
     }

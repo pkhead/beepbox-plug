@@ -10,6 +10,7 @@ src/cbeepsynth/TODO.txt
   have a logging function. maybe just don't hook up the library to the plugin's
   logging system? it's not like it logs out anything useful anyway, aside from
   allocation errors that should never happen.
+- test through ASan and UBSan
 
 - planned plugin list:
   - BeepBox

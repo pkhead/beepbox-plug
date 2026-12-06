@@ -123,11 +123,11 @@ class instr_device : public device {
     bbxs_synth_s *synth = nullptr;
 
     bbxs_effect_s *effect_modules[MODULE_EFFECT_COUNT];
-    bool enabled_effects[EFFECT_CONTROL_PARAM__COUNT];
+    bool enabled_effects[EFFECT_CONTROL_PARAM__COUNT] = {};
     // when effects are added, they must wait until the next tick to begin
     // processing. these bools determine whether or not said effect is fully
     // active or not.
-    bool running_effects[EFFECT_CONTROL_PARAM__COUNT];
+    bool running_effects[EFFECT_CONTROL_PARAM__COUNT] = {};
 
     uint32_t frames_until_next_tick = 0;
 
