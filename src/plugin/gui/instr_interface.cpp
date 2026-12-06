@@ -1,6 +1,8 @@
 #include "instr_interface.hpp"
 
 #include <beepbox_synth.h>
+#include <cfloat>
+#include <cmath>
 #include <imgui/imgui.h>
 
 #include "../params.hpp"
@@ -12,6 +14,8 @@
     param_global_id(bbxplug::MODULE_SYNTH, BBXS_##TYPE##_PARAM_##NAME)
 
 using namespace bbxplug::gui;
+
+constexpr size_t CHIP_WAVE_LENGTH = 64;
 
 instr_interface::instr_interface(gui::controller *controller,
                                  gui::window *window)
@@ -482,19 +486,24 @@ void instr_interface::draw_spectrum_gui() {
                                           ImGui::GetFrameHeight() * 1.75f));
 }
 
-// clang-format off
 void instr_interface::draw_custom_chip_gui1() {
-    /*
     ImGui::AlignTextToFramePadding();
+
+    size_t exstate_sz;
+    int8_t *chip_wave = (int8_t *)control->get_exstate(&exstate_sz);
+    assert(exstate_sz == sizeof(int8_t[CHIP_WAVE_LENGTH]));
+    if (exstate_sz != sizeof(int8_t[CHIP_WAVE_LENGTH])) {
+        BBXPLUG_LOG_ERROR(
+            "instr_interface::draw_custom_chip_gui1: invalid exstate size");
+    }
 
     float pad_x = ImGui::CalcTextSize("MMMM").x;
     ImGui::SetCursorPosX(ImGui::GetCursorPosX() + pad_x);
 
     float wave_width = ImGui::GetContentRegionAvail().x - pad_x;
-    widgets::draw_wave_editor(
-        "##wave", chipWave, (int)(sizeof(chipWave) / sizeof(*chipWave)),
-        wave_width);
-    
+    bool is_dirty = widgets::draw_wave_editor("##wave", chip_wave,
+                                              CHIP_WAVE_LENGTH, wave_width);
+
     ImGui::SetCursorPosX(ImGui::GetCursorPosX() + pad_x);
     float center_x = ImGui::GetCursorPosX() + wave_width / 2.f;
 
@@ -502,24 +511,25 @@ void instr_interface::draw_custom_chip_gui1() {
 
     const char *load_preset_txt = "Load Preset";
 
-    float contentWidth =
-        ImGui::CalcTextSize(load_preset_txt).x + style.FramePadding.x * 2
-        + style.ItemSpacing.x
-        + ImGui::CalcTextSize("+").x + style.FramePadding.x * 2;
+    float content_width = ImGui::CalcTextSize(load_preset_txt).x +
+                          style.FramePadding.x * 2;
+    // + style.ItemSpacing.x + ImGui::CalcTextSize("+").x
+    // + style.FramePadding.x * 2;
 
-    ImGui::SetCursorPosX(center_x - contentWidth / 2.f);
+    ImGui::SetCursorPosX(center_x - content_width / 2.f);
 
     ImVec2 load_preset_btn_pos = ImGui::GetCursorScreenPos();
     if (ImGui::SmallButton(load_preset_txt)) {
         ImGui::OpenPopup("CustomChipPopup");
     }
-    ImGui::SameLine();
+    // ImGui::SameLine();
     // if (ImGui::SmallButton("+")) {
     //     currentPage = PAGE_CUSTOM_CHIP;
     // }
 
     ImGui::SetNextWindowPos(
-        ImVec2(load_preset_btn_pos.x, load_preset_btn_pos.y + ImGui::GetFontSize()),
+        ImVec2(load_preset_btn_pos.x,
+               load_preset_btn_pos.y + ImGui::GetFontSize()),
         ImGuiCond_Appearing);
     if (ImGui::BeginPopup("CustomChipPopup")) {
         const char *const *waveform_names = bbxs_get_chip_waveform_names();
@@ -528,16 +538,18 @@ void instr_interface::draw_custom_chip_gui1() {
         for (int i = 0; (name = waveform_names[i]); ++i) {
             ImGui::PushID(i);
             if (ImGui::Selectable(name)) {
-                applyCustomChipPreset(i);
+                apply_custom_chip_preset(i, chip_wave);
+                is_dirty = true;
             }
             ImGui::PopID();
         }
 
         ImGui::EndPopup();
     }
-    */
+
+    if (is_dirty)
+        control->invalidate_exstate();
 }
-// clang-format on
 
 void instr_interface::draw_custom_chip_gui2() {
     ImGui::AlignTextToFramePadding();
@@ -548,15 +560,63 @@ void instr_interface::draw_custom_chip_gui2() {
 
     param_id unison_pid = SPARAM(CUSTOM_CHIP, UNISON);
     int p_unison = control->get_param(unison_pid);
-    const bbxs_param_info_s *p_info = bbxs_synth_param_info(BBXS_SYNTH_CUSTOM_CHIP, BBXS_CUSTOM_CHIP_PARAM_UNISON);
+    const bbxs_param_info_s *p_info = bbxs_synth_param_info(
+        BBXS_SYNTH_CUSTOM_CHIP, BBXS_CUSTOM_CHIP_PARAM_UNISON);
     assert(p_info);
     const char **unison_names = p_info->enum_values;
-    if (ImGui::Combo("##unison", &p_unison, unison_names,
-                        BBXS_UNISON_COUNT)) {
+    if (ImGui::Combo("##unison", &p_unison, unison_names, BBXS_UNISON_COUNT)) {
         control->param_gesture_begin(unison_pid);
         control->param_change(unison_pid, (double)p_unison);
         control->param_gesture_end(unison_pid);
     }
 
     param_item_controls(unison_pid);
+}
+
+void instr_interface::apply_custom_chip_preset(int preset, int8_t *wave) {
+    bbxs_context_s *bbxs_ctx = control->get_bbxs_ctx();
+    bbxs_waveform_data_s waveform_data;
+    bbxs_get_chip_waveform(bbxs_ctx, preset, true, &waveform_data);
+
+    float wave_array[64];
+    float *samples = waveform_data.samples;
+
+    double max_value = DBL_TRUE_MIN;
+    double min_value = DBL_MAX;
+    double array_point = 0.0;
+    double array_step = (waveform_data.length - 1) / 64.0;
+
+    for (int i = 0; i < 64; ++i) {
+        // Compute derivative to get original wave.
+        int array_point_int = (int)array_point;
+        wave_array[i] = (float)((samples[array_point_int] -
+                                 samples[(array_point_int + 1)]) /
+                                array_step);
+
+        if ((double)wave_array[i] < min_value)
+            min_value = (double)wave_array[i];
+
+        if ((double)wave_array[i] > max_value)
+            max_value = (double)wave_array[i];
+
+        // Scale an any-size array to 64 elements.
+        array_point += array_step;
+    }
+
+    for (int i = 0; i < 64; ++i) {
+        float v = wave_array[i];
+
+        // Change array range from Min~Max to 0~(Max-Min)
+        v -= min_value;
+        // Divide by (Max-Min) to get a range of 0~1,
+        v /= (max_value - min_value);
+        // then multiply by 48 to get 0~48,
+        v *= 48.0;
+        // then subtract 24 to get - 24~24
+        v -= 24.0;
+        // need to force integers
+        v = ceilf(v);
+
+        wave[i] = (std::int8_t)v;
+    }
 }

@@ -9,7 +9,7 @@ using namespace bbxplug::gui;
 
 controller::controller(const clap_host_t *host, audio::device *device,
                        bbxs_context_s *bbxs_context)
-    : host(host), device(device) {
+    : bbxs_ctx(bbxs_context), host(host), device(device) {
     sync_plugin_state();
 
     envelopes.reserve(BBXS_MAX_ENVELOPE_COUNT);

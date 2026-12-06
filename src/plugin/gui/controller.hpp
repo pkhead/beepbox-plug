@@ -74,6 +74,7 @@ class controller : public log_source {
 
     inline audio::device *get_device() const { return device; }
     inline bbxs_synth_type_e get_synth_type() const { return synth_type; }
+    inline bbxs_context_s *get_bbxs_ctx() const { return bbxs_ctx; }
 
     inline double get_param(param_id id) {
         const auto &it = params.find(id);
@@ -103,6 +104,7 @@ class controller : public log_source {
   protected:
     const clap_host_t *const host;
     audio::device *const device;
+    bbxs_context_s *const bbxs_ctx;
 
     bool enqueue_out_event(const event_data &event);
 

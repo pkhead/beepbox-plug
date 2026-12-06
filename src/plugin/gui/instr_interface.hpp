@@ -49,12 +49,7 @@ class instr_interface : public interface {
     void draw_modulation_pad();
     void draw_eq_page(filter_group_id group);
 
-    // synth editor widgets
-    void draw_fade_editor(const char *id, ImVec2 size);
-    void draw_harmonics_editor(const char *id, param_id pid, ImVec2 size);
-    void draw_spectrum_editor(const char *id, param_id base_pid, ImVec2 size);
-    void draw_wave_editor(const char *id, int8_t *wave, int wave_length,
-                          float ui_width, float ui_height_scale = 1.f);
+    void apply_custom_chip_preset(int preset, int8_t *wave);
 };
 
 } // namespace bbxplug::gui

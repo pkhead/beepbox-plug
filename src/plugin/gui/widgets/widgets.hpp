@@ -14,7 +14,7 @@ enum filter_group_id { FILTER_GROUP_EQ, FILTER_GROUP_NOTE };
 
 // returns true if wave was changed
 bool draw_wave_editor(const char *id, int8_t *wave, size_t wave_length,
-                      float ui_width, float ui_height_scale);
+                      float ui_width, float ui_height_scale = 1.0);
 
 class fade_editor {
   public:
