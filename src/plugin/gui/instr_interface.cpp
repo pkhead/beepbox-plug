@@ -403,50 +403,129 @@ void instr_interface::draw_supersaw_gui() {
     ImGui::PopItemWidth();
 }
 
+void instr_interface::draw_harmonics_gui() {
+    ImGui::AlignTextToFramePadding();
+    ImGui::Text("Harmonics");
+
+    imguix::same_line_right_col();
+    instr_tab.harmonics_editor.draw("harmonicsctl", control,
+                                    SPARAM(HARMONICS, CONTROL_FIRST),
+                                    ImVec2(ImGui::GetContentRegionAvail().x,
+                                           ImGui::GetFrameHeight() * 1.75f));
+
+    ImGui::AlignTextToFramePadding();
+    ImGui::Text("Unison");
+
+    imguix::same_line_right_col();
+    ImGui::SetNextItemWidth(-FLT_MIN);
+
+    param_id pid = SPARAM(HARMONICS, UNISON);
+    int p_unison = control->get_param(pid);
+    const bbxs_param_info_s *p_info = bbxs_synth_param_info(
+        BBXS_SYNTH_HARMONICS, BBXS_HARMONICS_PARAM_UNISON);
+    assert(p_info);
+    const char **unison_names = p_info->enum_values;
+    if (ImGui::Combo("##unison", &p_unison, unison_names, BBXS_UNISON_COUNT)) {
+        control->param_gesture_begin(pid);
+        control->param_change(pid, (double)p_unison);
+        control->param_gesture_end(pid);
+    }
+    param_item_controls(pid);
+}
+
+void instr_interface::draw_picked_string_gui() {
+    ImGui::AlignTextToFramePadding();
+    ImGui::Text("Harmonics");
+
+    imguix::same_line_right_col();
+    instr_tab.harmonics_editor.draw("harmonicsctl", control,
+                                    SPARAM(PICKED_STRING, CONTROL_FIRST),
+                                    ImVec2(ImGui::GetContentRegionAvail().x,
+                                           ImGui::GetFrameHeight() * 1.75f));
+
+    ImGui::AlignTextToFramePadding();
+    ImGui::Text("Sustain");
+
+    imguix::same_line_right_col();
+    ImGui::SetNextItemWidth(-FLT_MIN);
+    slider_parameter(SPARAM(PICKED_STRING, SUSTAIN), "##sus", 0.f,
+                     BBXS_PICKED_STRING_SUSTAIN_MAX, "%.0f");
+
+    ImGui::AlignTextToFramePadding();
+    ImGui::Text("Unison");
+
+    imguix::same_line_right_col();
+    ImGui::SetNextItemWidth(-FLT_MIN);
+
+    param_id pid = SPARAM(PICKED_STRING, UNISON);
+    int p_unison = control->get_param(pid);
+    const bbxs_param_info_s *p_info = bbxs_synth_param_info(
+        BBXS_SYNTH_PICKED_STRING, BBXS_PICKED_STRING_PARAM_UNISON);
+    assert(p_info);
+    const char **unison_names = p_info->enum_values;
+    if (ImGui::Combo("##unison", &p_unison, unison_names, BBXS_UNISON_COUNT)) {
+        control->param_gesture_begin(pid);
+        control->param_change(pid, (double)p_unison);
+        control->param_gesture_end(pid);
+    }
+    param_item_controls(pid);
+}
+
+void instr_interface::draw_spectrum_gui() {
+    ImGui::AlignTextToFramePadding();
+    ImGui::Text("Spectrum");
+
+    imguix::same_line_right_col();
+    instr_tab.spectrum_editor.draw("##spectrum", control,
+                                   SPARAM(SPECTRUM, CONTROL_FIRST),
+                                   ImVec2(ImGui::GetContentRegionAvail().x,
+                                          ImGui::GetFrameHeight() * 1.75f));
+}
+
 // clang-format off
 void instr_interface::draw_custom_chip_gui1() {
     /*
     ImGui::AlignTextToFramePadding();
 
-    float padX = ImGui::CalcTextSize("MMMM").x;
-    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + padX);
+    float pad_x = ImGui::CalcTextSize("MMMM").x;
+    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + pad_x);
 
-    float waveWidth = ImGui::GetContentRegionAvail().x - padX;
-    drawWaveEditor(
+    float wave_width = ImGui::GetContentRegionAvail().x - pad_x;
+    widgets::draw_wave_editor(
         "##wave", chipWave, (int)(sizeof(chipWave) / sizeof(*chipWave)),
-        waveWidth);
+        wave_width);
     
-    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + padX);
-    float centerX = ImGui::GetCursorPosX() + waveWidth / 2.f;
+    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + pad_x);
+    float center_x = ImGui::GetCursorPosX() + wave_width / 2.f;
 
     ImGuiStyle &style = ImGui::GetStyle();
 
-    const char *loadPresetTxt = "Load Preset";
+    const char *load_preset_txt = "Load Preset";
 
     float contentWidth =
-        ImGui::CalcTextSize(loadPresetTxt).x + style.FramePadding.x * 2
+        ImGui::CalcTextSize(load_preset_txt).x + style.FramePadding.x * 2
         + style.ItemSpacing.x
         + ImGui::CalcTextSize("+").x + style.FramePadding.x * 2;
 
-    ImGui::SetCursorPosX(centerX - contentWidth / 2.f);
+    ImGui::SetCursorPosX(center_x - contentWidth / 2.f);
 
-    ImVec2 loadPresetBtnPos = ImGui::GetCursorScreenPos();
-    if (ImGui::SmallButton(loadPresetTxt)) {
+    ImVec2 load_preset_btn_pos = ImGui::GetCursorScreenPos();
+    if (ImGui::SmallButton(load_preset_txt)) {
         ImGui::OpenPopup("CustomChipPopup");
     }
     ImGui::SameLine();
-    if (ImGui::SmallButton("+")) {
-        currentPage = PAGE_CUSTOM_CHIP;
-    }
+    // if (ImGui::SmallButton("+")) {
+    //     currentPage = PAGE_CUSTOM_CHIP;
+    // }
 
     ImGui::SetNextWindowPos(
-        ImVec2(loadPresetBtnPos.x, loadPresetBtnPos.y + ImGui::GetFontSize()),
+        ImVec2(load_preset_btn_pos.x, load_preset_btn_pos.y + ImGui::GetFontSize()),
         ImGuiCond_Appearing);
     if (ImGui::BeginPopup("CustomChipPopup")) {
-        const char *const *waveformNames = bbxs_get_chip_waveform_names();
+        const char *const *waveform_names = bbxs_get_chip_waveform_names();
 
         const char *name;
-        for (int i = 0; (name = waveformNames[i]); ++i) {
+        for (int i = 0; (name = waveform_names[i]); ++i) {
             ImGui::PushID(i);
             if (ImGui::Selectable(name)) {
                 applyCustomChipPreset(i);
@@ -458,108 +537,26 @@ void instr_interface::draw_custom_chip_gui1() {
     }
     */
 }
+// clang-format on
 
 void instr_interface::draw_custom_chip_gui2() {
-    /*
     ImGui::AlignTextToFramePadding();
     ImGui::Text("Unison");
 
     imguix::same_line_right_col();
     ImGui::SetNextItemWidth(-FLT_MIN);
-    {
-        const int unison_pid = BBXS_CUSTOM_CHIP_PARAM_UNISON;
-        int p_unison = control->get_param(unison_pid);
-        const bbxs_param_info_s *p_info = bbxs_synth_param_info(inst_type,
-                                                                unison_pid);
-        assert(p_info);
-        const char **unison_names = p_info->enum_values;
-        if (ImGui::Combo("##unison", &p_unison, unison_names,
-                         BBXS_UNISON_COUNT)) {
-            control->param_gesture_begin(unison_pid);
-            control->param_change(unison_pid, (double)p_unison);
-            control->param_gesture_end(unison_pid);
-        }
 
-        param_item_controls(unison_pid);
+    param_id unison_pid = SPARAM(CUSTOM_CHIP, UNISON);
+    int p_unison = control->get_param(unison_pid);
+    const bbxs_param_info_s *p_info = bbxs_synth_param_info(BBXS_SYNTH_CUSTOM_CHIP, BBXS_CUSTOM_CHIP_PARAM_UNISON);
+    assert(p_info);
+    const char **unison_names = p_info->enum_values;
+    if (ImGui::Combo("##unison", &p_unison, unison_names,
+                        BBXS_UNISON_COUNT)) {
+        control->param_gesture_begin(unison_pid);
+        control->param_change(unison_pid, (double)p_unison);
+        control->param_gesture_end(unison_pid);
     }
-    */
+
+    param_item_controls(unison_pid);
 }
-
-void instr_interface::draw_harmonics_gui() {
-    /*
-    ImGui::AlignTextToFramePadding();
-    ImGui::Text("Harmonics");
-
-    imguix::same_line_right_col();
-    drawHarmonicsEditor("harmonicsctl", BBXS_HARMONICS_PARAM_CONTROL_FIRST, ImVec2(ImGui::GetContentRegionAvail().x, ImGui::GetFrameHeight() * 1.75f));
-
-    ImGui::AlignTextToFramePadding();
-    ImGui::Text("Unison");
-
-    imguix::same_line_right_col();
-    ImGui::SetNextItemWidth(-FLT_MIN);
-    {
-        int p_unison = control->get_param(BBXS_HARMONICS_PARAM_UNISON);
-        const bbxs_param_info_s *p_info = bbxs_synth_param_info(inst_type, BBXS_HARMONICS_PARAM_UNISON);
-        assert(p_info);
-        const char **unison_names = p_info->enum_values;
-        if (ImGui::Combo("##unison", &p_unison, unison_names, BBXS_UNISON_COUNT)) {
-            control->param_gesture_begin(BBXS_HARMONICS_PARAM_UNISON);
-            control->param_change(BBXS_HARMONICS_PARAM_UNISON, (double)p_unison);
-            control->param_gesture_end(BBXS_HARMONICS_PARAM_UNISON);
-        }
-
-        param_item_controls(BBXS_HARMONICS_PARAM_UNISON);
-    }
-    */
-}
-
-void instr_interface::draw_spectrum_gui() {
-    /*
-    ImGui::AlignTextToFramePadding();
-    ImGui::Text("Spectrum");
-
-    imguix::same_line_right_col();
-    drawSpectrumEditor(
-        "##spectrum", BBXS_SPECTRUM_PARAM_CONTROL_FIRST,
-        ImVec2(ImGui::GetContentRegionAvail().x, ImGui::GetFrameHeight() * 1.75f));
-    */
-}
-
-void instr_interface::draw_picked_string_gui() {
-    /*
-    ImGui::AlignTextToFramePadding();
-    ImGui::Text("Harmonics");
-
-    imguix::same_line_right_col();
-    drawHarmonicsEditor("harmonicsctl", BBXS_PICKED_STRING_PARAM_CONTROL_FIRST, ImVec2(ImGui::GetContentRegionAvail().x, ImGui::GetFrameHeight() * 1.75f));
-
-    ImGui::AlignTextToFramePadding();
-    ImGui::Text("Sustain");
-
-    imguix::same_line_right_col();
-    ImGui::SetNextItemWidth(-FLT_MIN);
-    sliderParameter(BBXS_PICKED_STRING_PARAM_SUSTAIN, "##sus", 0.f, BBXS_PICKED_STRING_SUSTAIN_MAX, "%.0f");
-
-    ImGui::AlignTextToFramePadding();
-    ImGui::Text("Unison");
-
-    imguix::same_line_right_col();
-    ImGui::SetNextItemWidth(-FLT_MIN);
-    {
-        int p_unison = control->get_param(BBXS_PICKED_STRING_PARAM_UNISON);
-        const bbxs_param_info_s *p_info = bbxs_synth_param_info(inst_type, BBXS_PICKED_STRING_PARAM_UNISON);
-        assert(p_info);
-        const char **unison_names = p_info->enum_values;
-        if (ImGui::Combo("##unison", &p_unison, unison_names, BBXS_UNISON_COUNT)) {
-            control->param_gesture_begin(BBXS_PICKED_STRING_PARAM_UNISON);
-            control->param_change(BBXS_PICKED_STRING_PARAM_UNISON, (double)p_unison);
-            control->param_gesture_end(BBXS_PICKED_STRING_PARAM_UNISON);
-        }
-
-        param_item_controls(BBXS_PICKED_STRING_PARAM_UNISON);
-    }
-    */
-}
-
-// clang-format on

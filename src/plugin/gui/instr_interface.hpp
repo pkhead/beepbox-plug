@@ -22,6 +22,8 @@ class instr_interface : public interface {
 
         widgets::filter_editor filter_editor;
         widgets::fade_editor fade_editor;
+        widgets::harmonics_editor harmonics_editor;
+        widgets::spectrum_editor spectrum_editor;
 
         bool show_pan_delay = false;
     } instr_tab = {};

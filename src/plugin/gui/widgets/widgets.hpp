@@ -1,6 +1,8 @@
 #pragma once
 
 #include <beepbox_synth.h>
+#include <cstddef>
+#include <cstdint>
 #include <imgui/imgui.h>
 #include <vector>
 
@@ -10,13 +12,35 @@ namespace bbxplug::gui::widgets {
 
 enum filter_group_id { FILTER_GROUP_EQ, FILTER_GROUP_NOTE };
 
-class fade_editor {
-public:
-  void draw(const char *id, controller *ctrl, ImVec2 size);
+// returns true if wave was changed
+bool draw_wave_editor(const char *id, int8_t *wave, size_t wave_length,
+                      float ui_width, float ui_height_scale);
 
-private:
-  int fade_drag_mode{};
-  double fade_drag_init{};
+class fade_editor {
+  public:
+    void draw(const char *id, controller *ctrl, ImVec2 size);
+
+  private:
+    int fade_drag_mode{};
+    double fade_drag_init{};
+};
+
+class harmonics_editor {
+  public:
+    void draw(const char *id, controller *ctrl, param_id param_base,
+              ImVec2 size);
+
+  private:
+    bool active_gestures[BBXS_HARMONICS_CONTROL_COUNT]{};
+};
+
+class spectrum_editor {
+  public:
+    void draw(const char *id, controller *ctrl, param_id param_base,
+              ImVec2 size);
+
+  private:
+    bool active_gestures[BBXS_SPECTRUM_CONTROL_COUNT]{};
 };
 
 class filter_editor {
@@ -47,4 +71,4 @@ class filter_editor {
     bool force_drag_begin = false;
 };
 
-}
+} // namespace bbxplug::gui::widgets

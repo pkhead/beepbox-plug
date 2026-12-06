@@ -19,6 +19,9 @@ add_library(${PROJECT_NAME} STATIC
     gui/instr_interface.cpp
     gui/widgets/filter_editor.cpp
     gui/widgets/fade_editor.cpp
+    gui/widgets/harmonics_editor.cpp
+    gui/widgets/spectrum_editor.cpp
+    gui/widgets/wave_editor.cpp
 )
 
 target_compile_definitions(${PROJECT_NAME}
