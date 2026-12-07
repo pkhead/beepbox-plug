@@ -171,6 +171,8 @@ class instr_device : public device {
     std::atomic_bool load_new_state_on_process = false;
 
     bool load_new_state_on_restart = false;
+    bool is_vibrato_preset_touched = false;
+    bool sent_vibrato_param_gestures = false;
 
     static bool param_cookie_set(const param_cookie *cookie, param_id id,
                                  double value);
@@ -190,6 +192,15 @@ class instr_device : public device {
                     int16_t port_index, int16_t channel);
     void end_notes(int16_t key, int32_t note_id, int16_t port_index,
                    int16_t channel);
+    /// any param-set event should be handled here, because modifying the
+    /// vibrato preset parameter should also modify the custom vibrato
+    /// parameters.
+    void handle_param_value_event(const clap_event_param_value_t &ev,
+                                  const clap_output_events_t *out_events);
+    void handle_gesture_begin(const clap_event_param_gesture_t &ev,
+                              const clap_output_events_t *out_events);
+    void handle_gesture_end(const clap_event_param_gesture_t &ev,
+                            const clap_output_events_t *out_events);
 
     clap_process_status run(float **output, uint32_t frame_count,
                             uint32_t start_frame,
@@ -204,5 +215,9 @@ class instr_device : public device {
     bool commit_type_switch();
     bool apply_state(state_load_payload *state);
     void free_state_load_allocations();
+    /// update custom vibrato parameters with the values of this preset. the
+    /// synth engine already prioritizes the preset over the custom parameters;
+    /// this is just for user convenience.
+    bool apply_vibrato_preset(bbxs_vibrato_preset_e preset);
 };
 } // namespace bbxplug::audio

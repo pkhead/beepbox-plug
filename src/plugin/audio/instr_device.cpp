@@ -55,6 +55,11 @@ bool instr_device::init(bbxs_synth_type_e p_type, bool enable_switching) {
 
     init_params();
 
+    // initialize custom vibrato parameters
+    double vibrato_preset;
+    if (get_param(BBXPLUG_GSYNPARAM(VIBRATO_PRESET), &vibrato_preset, nullptr))
+        apply_vibrato_preset((bbxs_vibrato_preset_e)vibrato_preset);
+
     return true;
 }
 
@@ -180,6 +185,119 @@ bool instr_device::get_param(param_id id, double *value,
     return param_cookie_get(cookie, id, value);
 }
 
+void instr_device::handle_param_value_event(
+    const clap_event_param_value_t &ev,
+    const clap_output_events_t *out_events) {
+    // if the vibrato preset parameter change, also update the custom vibrato
+    // parameters according to the new preset.
+    if (ev.param_id == BBXPLUG_GSYNPARAM(VIBRATO_PRESET)) [[unlikely]] {
+        double value;
+        if (!(get_param(ev.param_id, &value, ev.cookie) && value != ev.value))
+            goto normal_path;
+
+        if ((int)ev.value == BBXS_VIBRATO_PRESET_CUSTOM) goto normal_path;
+
+        // begin parameter gestures if this parameter was just touched
+        if (is_vibrato_preset_touched && !sent_vibrato_param_gestures) {
+            sent_vibrato_param_gestures = true;
+            clap_event_param_gesture_t gesture = {
+                .header =
+                    {
+                        .size = sizeof(gesture),
+                        .time = ev.header.time,
+                        .space_id = CLAP_CORE_EVENT_SPACE_ID,
+                        .type = CLAP_EVENT_PARAM_GESTURE_BEGIN,
+                        .flags = ev.header.flags,
+                    },
+            };
+
+            gesture.param_id = BBXPLUG_GSYNPARAM(VIBRATO_DEPTH);
+            out_events->try_push(out_events, &gesture.header);
+            gesture.param_id = BBXPLUG_GSYNPARAM(VIBRATO_SPEED);
+            out_events->try_push(out_events, &gesture.header);
+            gesture.param_id = BBXPLUG_GSYNPARAM(VIBRATO_DELAY);
+            out_events->try_push(out_events, &gesture.header);
+            gesture.param_id = BBXPLUG_GSYNPARAM(VIBRATO_TYPE);
+            out_events->try_push(out_events, &gesture.header);
+        }
+
+        // update vibrato parameters
+        clap_event_param_value_t update_ev = {
+            .header =
+                {
+                    .size = sizeof(update_ev),
+                    .time = ev.header.time,
+                    .space_id = CLAP_CORE_EVENT_SPACE_ID,
+                    .type = CLAP_EVENT_PARAM_VALUE,
+                    .flags = ev.header.flags,
+                },
+            .note_id = ev.note_id,
+            .port_index = ev.port_index,
+            .channel = ev.channel,
+            .key = ev.key,
+        };
+
+        apply_vibrato_preset((bbxs_vibrato_preset_e)ev.value);
+
+#define UPDATE_PARAM(PARAM)                                                    \
+    update_ev.param_id = BBXPLUG_GSYNPARAM(PARAM);                             \
+    out_events->try_push(out_events, &update_ev.header);                       \
+    dispatch_event(                                                            \
+        {.type = EVENT_TYPE_PARAM_CHANGE, .param_id = update_ev.param_id});
+
+        UPDATE_PARAM(VIBRATO_DEPTH)
+        UPDATE_PARAM(VIBRATO_SPEED)
+        UPDATE_PARAM(VIBRATO_DELAY)
+        UPDATE_PARAM(VIBRATO_TYPE)
+
+#undef UPDATE_PARAM
+    }
+
+normal_path:
+    set_param(ev.param_id, ev.value, ev.cookie);
+    dispatch_event({.type = EVENT_TYPE_PARAM_CHANGE, .param_id = ev.param_id});
+}
+
+void instr_device::handle_gesture_begin(
+    const clap_event_param_gesture_t &ev,
+    const clap_output_events_t *out_events) {
+    if (ev.param_id == BBXPLUG_GSYNPARAM(VIBRATO_TYPE)) [[unlikely]] {
+        is_vibrato_preset_touched = true;
+    }
+}
+
+void instr_device::handle_gesture_end(const clap_event_param_gesture_t &ev,
+                                      const clap_output_events_t *out_events) {
+    // if the "vibrato type" parameter was let go, dispatch gesture end events
+    // for each custom vibrato parameter.
+    if (ev.param_id == BBXPLUG_GSYNPARAM(VIBRATO_TYPE)) [[unlikely]] {
+        if (sent_vibrato_param_gestures) {
+            clap_event_param_gesture_t gesture = {
+                .header =
+                    {
+                        .size = sizeof(gesture),
+                        .time = ev.header.time,
+                        .space_id = CLAP_CORE_EVENT_SPACE_ID,
+                        .type = CLAP_EVENT_PARAM_GESTURE_END,
+                        .flags = ev.header.flags,
+                    },
+            };
+
+            gesture.param_id = BBXPLUG_GSYNPARAM(VIBRATO_DEPTH);
+            out_events->try_push(out_events, &gesture.header);
+            gesture.param_id = BBXPLUG_GSYNPARAM(VIBRATO_SPEED);
+            out_events->try_push(out_events, &gesture.header);
+            gesture.param_id = BBXPLUG_GSYNPARAM(VIBRATO_DELAY);
+            out_events->try_push(out_events, &gesture.header);
+            gesture.param_id = BBXPLUG_GSYNPARAM(VIBRATO_TYPE);
+            out_events->try_push(out_events, &gesture.header);
+        }
+
+        is_vibrato_preset_touched = false;
+        sent_vibrato_param_gestures = false;
+    }
+}
+
 void instr_device::set_effect_active(bbxs_effect_type_e effect, bool value) {}
 
 bool instr_device::commit_type_switch() {
@@ -218,6 +336,20 @@ bool instr_device::commit_type_switch() {
     }
 
     return true;
+}
+
+bool instr_device::apply_vibrato_preset(bbxs_vibrato_preset_e preset) {
+    if (preset == BBXS_VIBRATO_PRESET_CUSTOM) return true;
+
+    bbxs_vibrato_params_s params;
+    bbxs_vibrato_preset_params(preset, &params);
+
+    int fail = 0;
+    fail |= !set_param(BBXPLUG_GSYNPARAM(VIBRATO_DEPTH), params.depth, nullptr);
+    fail |= !set_param(BBXPLUG_GSYNPARAM(VIBRATO_SPEED), params.speed, nullptr);
+    fail |= !set_param(BBXPLUG_GSYNPARAM(VIBRATO_DELAY), params.delay, nullptr);
+    fail |= !set_param(BBXPLUG_GSYNPARAM(VIBRATO_TYPE), params.type, nullptr);
+    return fail != 0;
 }
 
 //------------------------------------------------------------------------------

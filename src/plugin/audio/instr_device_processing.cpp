@@ -201,12 +201,19 @@ void instr_device::process_event(const clap_event_header_t *hdr,
         case CLAP_EVENT_PARAM_VALUE: {
             const clap_event_param_value_t *ev =
                 (const clap_event_param_value_t *)hdr;
+            handle_param_value_event(*ev, out_events);
+            break;
+        }
 
-            set_param(ev->param_id, ev->value, ev->cookie);
-            dispatch_event({
-                .type = EVENT_TYPE_PARAM_CHANGE,
-                .param_id = ev->param_id
-            });
+        case CLAP_EVENT_PARAM_GESTURE_BEGIN: {
+            auto ev = (const clap_event_param_gesture_t *)hdr;
+            handle_gesture_begin(*ev, out_events);
+            break;
+        }
+
+        case CLAP_EVENT_PARAM_GESTURE_END: {
+            auto ev = (const clap_event_param_gesture_t *)hdr;
+            handle_gesture_end(*ev, out_events);
             break;
         }
 
