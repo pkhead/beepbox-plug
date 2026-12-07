@@ -103,15 +103,47 @@ void interface::param_item_controls(param_id id) {
     }
 }
 
-double interface::slider_parameter(bbxplug::param_id param_id, const char *id,
-                                   float v_min, float v_max, const char *fmt,
-                                   bool normalized) {
+template <typename T>
+static inline bool t_slider_parameter(controller *control,
+                                      bbxplug::param_id param_id,
+                                      const char *id, T v_min, T v_max,
+                                      const char *fmt, bool normalized) {
+    static_assert(std::is_same<T, int>() || std::is_same<T, float>());
+
     double v = control->get_param(param_id);
     float floatv = (float)v;
     if (normalized) {
-        floatv = (v_max - v_min) * floatv + v_min;
+        floatv = (float)(v_max - v_min) * floatv + v_min;
     }
 
+    bool changed;
+
+    if constexpr (std::is_same<T, int>()) {
+        changed = false;
+        int intv = (int)floatv;
+        if (ImGui::SliderInt(id, &intv, v_min, v_max, fmt)) {
+            floatv = (float)intv;
+            changed = true;
+        }
+    } else if constexpr (std::is_same<T, float>()) {
+        changed = ImGui::SliderFloat(id, &floatv, v_min, v_max, fmt);
+    }
+
+    if (ImGui::IsItemActivated()) control->param_gesture_begin(param_id);
+
+    if (changed) {
+        if (normalized) floatv = (floatv - v_min) / (v_max - v_min);
+        control->param_change(param_id, (double)floatv);
+    }
+
+    if (ImGui::IsItemDeactivated()) control->param_gesture_end(param_id);
+
+    return changed;
+}
+
+bool interface::slider_parameter(bbxplug::param_id param_id, const char *id,
+                                 float v_min, float v_max, const char *fmt,
+                                 bool normalized) {
     bool changed;
 
     // if format is "%.0f", use an int slider instead of a float. this is
@@ -120,30 +152,37 @@ double interface::slider_parameter(bbxplug::param_id param_id, const char *id,
     if (!std::strcmp(fmt, "%.0f")) {
         int iv_min = (int)ceil(v_min);
         int iv_max = (int)floor(v_max);
-        int intv = (int)floatv;
-        changed = false;
-        if (ImGui::SliderInt(id, &intv, iv_min, iv_max)) {
-            floatv = (float)intv;
-            changed = true;
-        }
+        changed = t_slider_parameter<int>(control, param_id, id, iv_min, iv_max,
+                                          "%i", normalized);
     } else {
-        changed = ImGui::SliderFloat(id, &floatv, v_min, v_max, fmt);
-    }
-
-    if (ImGui::IsItemActivated()) {
-        control->param_gesture_begin(param_id);
-    }
-
-    if (changed) {
-        if (normalized) floatv = (floatv - v_min) / (v_max - v_min);
-        control->param_change(param_id, (double)floatv);
-    }
-
-    if (ImGui::IsItemDeactivated()) {
-        control->param_gesture_end(param_id);
+        changed = t_slider_parameter<float>(control, param_id, id, v_min, v_max,
+                                            fmt, normalized);
     }
 
     param_item_controls(param_id);
+    return changed;
+}
+
+bool interface::islider_parameter(bbxplug::param_id param_id, const char *id,
+                                  int v_min, int v_max, const char *fmt,
+                                  bool normalized) {
+    bool changed = t_slider_parameter<int>(control, param_id, id, v_min, v_max,
+                                           fmt, normalized);
+    param_item_controls(param_id);
+    return changed;
+}
+
+bool interface::checkbox_parameter(bbxplug::param_id pid, const char *id,
+                                   bool *new_value) {
+    bool changed = false;
+    bool v = control->get_param(pid) != 0.0;
+    if (ImGui::Checkbox("##FastTwoNote", &v)) {
+        changed = true;
+        control->param_gesture_begin(pid);
+        control->param_change(pid, v ? 1.0 : 0.0);
+        control->param_gesture_end(pid);
+    }
+    if (new_value) *new_value = v;
     return changed;
 }
 

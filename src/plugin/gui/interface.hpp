@@ -25,9 +25,31 @@ class interface : public log_source {
 
     void param_item_controls(param_id id);
 
-    double slider_parameter(bbxplug::param_id param_id, const char *id,
-                            float v_min, float v_max, const char *fmt = "%.3f",
-                            bool normalized = false);
+    bool slider_parameter(bbxplug::param_id param_id, const char *id,
+                          float v_min, float v_max, const char *fmt = "%.3f",
+                          bool normalized = false);
+    bool islider_parameter(bbxplug::param_id param_id, const char *id,
+                           int v_min, int v_max, const char *fmt = "%i",
+                           bool normalized = false);
+
+    bool checkbox_parameter(bbxplug::param_id param_id, const char *id,
+                            bool *new_value);
+
+    template <typename... Args>
+    bool combo_parameter(bbxplug::param_id param_id, const char *id,
+                         int *new_item, Args... args) {
+        bool changed = false;
+        int v = (int)control->get_param(param_id);
+        if (ImGui::Combo(id, &v, args...)) {
+            changed = true;
+            control->param_gesture_begin(param_id);
+            control->param_change(param_id, (double)v);
+            control->param_gesture_end(param_id);
+        }
+        param_item_controls(param_id);
+        if (new_item) *new_item = v;
+        return changed;
+    }
 
     void init_imgui();
 
