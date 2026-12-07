@@ -11,7 +11,6 @@
 #include "param_macros.hpp"
 #include "window.hpp"
 
-
 using namespace bbxplug::gui;
 
 // clang-format off
@@ -229,6 +228,15 @@ void interface::draw_audio_effect_parameters() {
         slider_parameter(FXPARAM(BITCRUSHER, FREQ_QUANTIZATION),
                          "##bitCrushFreqQuant", 0.f, BBXS_BITCRUSHER_FREQ_MAX,
                          "%0.f");
+
+        static constexpr const char *KEYS[] = {
+            "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
+        ImGui::AlignTextToFramePadding();
+        ImGui::Text("Base Pitch");
+        imguix::same_line_right_col();
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        combo_parameter(CPARAM(SONG_INFO, BASE_KEY), "##SongBaseKey", nullptr,
+                        KEYS, 12);
     }
 
     // chorus

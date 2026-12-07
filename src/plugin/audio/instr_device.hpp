@@ -89,6 +89,7 @@ class instr_device : public device {
     struct param_cookie {
         enum param_type {
             TYPE_FLOAT64,
+            TYPE_INT,
             TYPE_BOOL,
             TYPE_FUNC,
             TYPE_BBXS_SYNTH_PARAM_DOUBLE,
@@ -149,6 +150,7 @@ class instr_device : public device {
     bool use_song_tempo = true;
     double tempo_multiplier = 1.0;
     double custom_tempo = 150.0;
+    int song_base_key = 0; // [0, 12)
 
     // derived from gain property
     double linear_gain = 1.0;

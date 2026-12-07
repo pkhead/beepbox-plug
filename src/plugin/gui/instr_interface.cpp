@@ -672,6 +672,6 @@ void instr_interface::draw_control_panel() {
     ImGui::Text("Tempo Mult.");
     imguix::same_line_right_col();
     slider_parameter(CPARAM(SONG_INFO, MULTIPLIER), "##tempomult", 0.0, 10.0, "×%.1f");
-
+    
     ImGui::PopItemWidth();
 }

@@ -535,6 +535,10 @@ void instr_device::init_params() {
         param_cookie::TYPE_FLOAT64,
         &tempo_multiplier,
     });
+    CTL_PARAM(SONG_INFO, song_info, BASE_KEY, {
+        param_cookie::TYPE_INT,
+        &song_base_key,
+    });
     // clang-format on
 
     // synth parameters

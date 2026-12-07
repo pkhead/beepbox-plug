@@ -92,7 +92,18 @@ const bbxs_param_info_s
             .min_value = 0.0,
             .max_value = 10.0,
             .default_value = 1.0,
+        },
+        {
+            .type = BBXS_PARAM_INT,
+            .flags = BBXS_PARAM_FLAG_NO_AUTOMATION,
+            .name = "Song Base Key",
+            .group = "Control",
+            .id = {'c', 't', 'S', 'n', 'g', 'K', 'e', 'y'},
+            // i fucking hate c++
 
+            .min_value = 0.0,
+            .max_value = 12.0,
+            .default_value = 0.0,
         },
 };
 
