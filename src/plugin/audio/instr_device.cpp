@@ -921,11 +921,11 @@ bool instr_device::copy_synth_config(const bbxs_synth_s *src,
     // get both src and dst envelope targets. voice effect targets are
     // not included in the list, so i need to determine if it's a generator
     // envelope target by seeing if it's in the source target list.
-    int src_env_target_count;
+    size_t src_env_target_count;
     const bbxs_envelope_compute_index_e *src_env_targets =
         bbxs_synth_envelope_targets(src_type, &src_env_target_count);
 
-    int dst_env_target_count;
+    size_t dst_env_target_count;
     const bbxs_envelope_compute_index_e *dst_env_targets =
         bbxs_synth_envelope_targets(dst_type, &dst_env_target_count);
 
@@ -937,14 +937,14 @@ bool instr_device::copy_synth_config(const bbxs_synth_s *src,
         bool is_src_target = false;
         bool is_dst_target = false;
 
-        for (int i = 0; i < src_env_target_count; ++i) {
+        for (size_t i = 0; i < src_env_target_count; ++i) {
             if (src_env_targets[i] == src_envelope->index) {
                 is_src_target = true;
                 break;
             }
         }
 
-        for (int i = 0; i < dst_env_target_count; ++i) {
+        for (size_t i = 0; i < dst_env_target_count; ++i) {
             if (dst_env_targets[i] == src_envelope->index) {
                 is_dst_target = true;
                 break;

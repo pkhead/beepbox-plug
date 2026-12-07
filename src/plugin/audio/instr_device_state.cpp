@@ -110,11 +110,11 @@ bool instr_device::save_state(const clap_ostream_t *stream) const {
     STREAM_WRITE(STATE_SAVE_VER, uint32_t);
 
     // write synth version
-    uint32_t synth_maj, synth_min, synth_rev;
+    bbxs_u16 synth_maj, synth_min, synth_rev;
     bbxs_version(&synth_maj, &synth_min, &synth_rev);
-    STREAM_WRITE(synth_maj, uint32_t);
-    STREAM_WRITE(synth_min, uint32_t);
-    STREAM_WRITE(synth_rev, uint32_t);
+    STREAM_WRITE(synth_maj, bbxs_u16);
+    STREAM_WRITE(synth_min, bbxs_u16);
+    STREAM_WRITE(synth_rev, bbxs_u16);
 
     // write instrument type
     STREAM_WRITE(this->type, uint8_t);
@@ -208,18 +208,19 @@ bool instr_device::load_state(const clap_istream_t *stream) {
     if (save_version != STATE_SAVE_VER) ERROR();
 
     // read and skip synth version
-    uint32_t synth_maj;
-    uint32_t synth_min;
-    uint32_t synth_rev;
-    STREAM_READ(synth_maj, uint32_t);
-    STREAM_READ(synth_min, uint32_t);
-    STREAM_READ(synth_rev, uint32_t);
+    bbxs_u16 synth_maj;
+    bbxs_u16 synth_min;
+    bbxs_u16 synth_rev;
+    STREAM_READ(synth_maj, bbxs_u16);
+    STREAM_READ(synth_min, bbxs_u16);
+    STREAM_READ(synth_rev, bbxs_u16);
 
     state_load_payload new_state{};
 
     // read instrument type
     STREAM_READ(new_state.type, uint8_t);
     bbxs_synth_type_e new_synth_type = (bbxs_synth_type_e)new_state.type;
+    if (new_synth_type >= BBXS_SYNTH_COUNT) ERROR();
 
     uint32_t param_count;
     STREAM_READ(param_count, uint32_t);
@@ -404,19 +405,19 @@ bool instr_device::apply_state(state_load_payload *state) {
             state->buf += size;
             return 0;
         };
-        bbxs_serialize_status_e stat =
+        bbxs_status_e stat =
             bbxs_synth_deserialize_exstate(synth, reader, &reader_ud);
 
-        if (stat != BBXS_SERIALIZE_STATUS_OK) {
+        if (stat != BBXS_STATUS_OK) {
             const char *err_name;
             switch (stat) {
-            case BBXS_SERIALIZE_STATUS_NO_DATA:
-                err_name = "no data";
+            case BBXS_STATUS_SERIALIZE_NO_EXSTATE:
+                err_name = "no exstate";
                 break;
-            case BBXS_SERIALIZE_STATUS_IO_ERROR:
+            case BBXS_STATUS_IO_ERROR:
                 err_name = "io error";
                 break;
-            case BBXS_SERIALIZE_STATUS_INVALID:
+            case BBXS_STATUS_INVALID:
                 err_name = "invalid";
             default:
                 err_name = "unknown";

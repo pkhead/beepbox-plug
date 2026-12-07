@@ -71,7 +71,7 @@ clap_process_status instr_device::run(float **output, uint32_t frame_count,
             bbxs_tick_ctx_s tick_ctx = {
                 .bpm = active_bpm,
                 .beat = cur_beat,
-                .base_pitch = 12 + song_base_key
+                .base_pitch = (bbxs_s16)(12 + song_base_key)
             };
 
             bbxs_synth_tick(synth, &tick_ctx);

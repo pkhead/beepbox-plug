@@ -69,12 +69,12 @@ void instr_interface::get_envelope_targets(
     targets.push_back(BBXS_ENV_INDEX_NONE);
     targets.push_back(BBXS_ENV_INDEX_NOTE_VOLUME);
 
-    int size;
+    size_t size;
     const bbxs_envelope_compute_index_e *inst_targets =
         bbxs_synth_envelope_targets(control->get_synth_type(), &size);
     targets.reserve(targets.size() + size);
 
-    for (int i = 0; i < size; i++)
+    for (size_t i = 0; i < size; i++)
         targets.push_back(inst_targets[i]);
 
     if (control->get_param(GSPARAM(ENABLE_PITCH_SHIFT)))
@@ -653,7 +653,8 @@ void instr_interface::draw_control_panel() {
     ImGui::AlignTextToFramePadding();
     ImGui::Text("Song Tempo");
     imguix::same_line_right_col();
-    checkbox_parameter(CPARAM(SONG_INFO, USE_SONG_TEMPO), "##useTempo", &use_song_tempo);
+    checkbox_parameter(CPARAM(SONG_INFO, USE_SONG_TEMPO), "##useTempo",
+                       &use_song_tempo);
 
     ImGui::AlignTextToFramePadding();
     ImGui::Text("Tempo");
@@ -671,7 +672,8 @@ void instr_interface::draw_control_panel() {
     ImGui::AlignTextToFramePadding();
     ImGui::Text("Tempo Mult.");
     imguix::same_line_right_col();
-    slider_parameter(CPARAM(SONG_INFO, MULTIPLIER), "##tempomult", 0.0, 10.0, "×%.1f");
-    
+    slider_parameter(CPARAM(SONG_INFO, MULTIPLIER), "##tempomult", 0.0, 10.0,
+                     "×%.1f");
+
     ImGui::PopItemWidth();
 }
