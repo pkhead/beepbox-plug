@@ -12,6 +12,9 @@
 #define PARAM(MODULE, NAME) param_global_id(bbxplug::MODULE_##MODULE, NAME)
 #define SPARAM(TYPE, NAME)                                                     \
     param_global_id(bbxplug::MODULE_SYNTH, BBXS_##TYPE##_PARAM_##NAME)
+#define GSPARAM(NAME) BBXPLUG_GSYNPARAM(NAME)
+#define IS_EFFECT_ENABLED(NAME)                                                \
+    (control->get_param(CPARAM(EFFECT, ENABLE_##NAME)) != 0)
 
 using namespace bbxplug::gui;
 
@@ -168,7 +171,213 @@ void instr_interface::draw_envelope_editor() {
     imguix::centered_text("Envelopes");
 }
 
-void instr_interface::draw_effect_editor() { imguix::centered_text("Effects"); }
+void instr_interface::draw_effect_editor() {
+    imguix::centered_text("Effects");
+
+    ImGui::SameLine();
+    // why do i need to subtract one pixel
+    ImGui::SetCursorPosX(ImGui::GetWindowContentRegionMax().x -
+                         ImGui::GetFrameHeight() - 1);
+
+    // if (ImGui::Button("v##ToggleEffects", ImVec2(ImGui::GetFrameHeight(),
+    // ImGui::GetFrameHeight()))) {
+    if (ImGui::ArrowButton("##ToggleEffects", ImGuiDir_Down)) {
+        ImGui::OpenPopup("EffectsMenu");
+    }
+
+    if (ImGui::BeginPopup("EffectsMenu")) {
+        static const char *effectNames[] = {"transition type", "chord type",
+                                            "pitch shift",     "detune",
+                                            "vibrato",         "note filter"};
+
+        for (int i = 0; i < 6; i++) {
+            param_id pid = param_global_id(
+                MODULE_SYNTH,
+                bbxs_synth_effect_toggle_param((bbxs_synthfx_type_e)i));
+            bool is_active = control->get_param(pid) != 0.0;
+
+            if (ImGui::Selectable(effectNames[i], is_active)) {
+                control->param_gesture_begin(pid);
+                control->param_change(pid, (!is_active) ? 1.0 : 0.0);
+                control->param_gesture_end(pid);
+                ImGui::CloseCurrentPopup();
+            }
+        }
+
+#define DRAW_EFFECT_TOGGLE(NAME, EFFECT_NAME)                                  \
+    active = IS_EFFECT_ENABLED(EFFECT_NAME);                                   \
+    if (ImGui::Selectable((NAME), active)) {                                   \
+        param_id pid = BBXPLUG_CTLPARAM(EFFECT, ENABLE_##EFFECT_NAME);         \
+        control->param_gesture_begin(pid);                                     \
+        control->param_change(pid, (!active) ? 1.0 : 0.0);                     \
+        control->param_gesture_end(pid);                                       \
+    }
+
+        bool active;
+        DRAW_EFFECT_TOGGLE("distortion", DISTORTION)
+        DRAW_EFFECT_TOGGLE("bitcrusher", BITCRUSHER)
+        DRAW_EFFECT_TOGGLE("chorus", CHORUS)
+        DRAW_EFFECT_TOGGLE("echo", ECHO)
+        DRAW_EFFECT_TOGGLE("reverb", REVERB)
+
+#undef DRAW_EFFECT_TOGGLE
+
+        ImGui::EndPopup();
+    }
+
+    // transition type
+    if (control->get_param(GSPARAM(ENABLE_TRANSITION_TYPE)) != 0.0) {
+        static const char *transition_types[] = {
+            "normal", "interrupt", "continue", "slide", "slide in pattern"};
+
+        ImGui::AlignTextToFramePadding();
+        ImGui::Text("Transition");
+        imguix::same_line_right_col();
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        combo_parameter(GSPARAM(TRANSITION_TYPE), "##TransitionTypes", nullptr,
+                        transition_types, 4);
+    }
+
+    // chord type
+    if (control->get_param(GSPARAM(ENABLE_CHORD_TYPE)) != 0.0) {
+        static const char *chord_types[] = {"simultaneous", "strum", "arpeggio",
+                                            "custom interval"};
+
+        ImGui::AlignTextToFramePadding();
+        ImGui::Text("Chords");
+        imguix::same_line_right_col();
+        ImGui::SetNextItemWidth(-FLT_MIN);
+
+        int chord_type;
+        combo_parameter(GSPARAM(CHORD_TYPE), "##ChordTypes", &chord_type,
+                        chord_types, 4);
+        if (chord_type == BBXS_CHORD_TYPE_ARPEGGIO) {
+            // arpeggio speed
+            ImGui::AlignTextToFramePadding();
+            ImGui::Bullet();
+
+            ImGui::Text("Speed");
+            imguix::same_line_right_col();
+            ImGui::SetNextItemWidth(-FLT_MIN);
+
+            const bbxs_param_info_s *param_info = bbxs_synth_param_info(
+                control->get_synth_type(), BBXS_PARAM_ARPEGGIO_SPEED);
+            param_id pid_speed = GSPARAM(ARPEGGIO_SPEED);
+            islider_parameter(
+                pid_speed, "##ArpeggioSpeed", 0, 50,
+                param_info->enum_values[(int)control->get_param(pid_speed)]);
+
+            // fast two-note option
+            ImGui::AlignTextToFramePadding();
+            ImGui::Bullet();
+
+            ImGui::Text("Fast Two-Note");
+            ImGui::SameLine();
+            checkbox_parameter(GSPARAM(FAST_TWO_NOTE_ARPEGGIO), "##FastTwoNote",
+                               nullptr);
+        }
+    }
+
+    // pitch shift
+    if (control->get_param(GSPARAM(ENABLE_PITCH_SHIFT)) != 0.0) {
+        ImGui::AlignTextToFramePadding();
+        ImGui::Text("Pitch Shift");
+        imguix::same_line_right_col();
+        ImGui::SetNextItemWidth(-FLT_MIN);
+
+        slider_parameter(GSPARAM(PITCH_SHIFT), "##Pitch Shift", -12.f, 12.f,
+                         "%.0f");
+    }
+
+    // detune
+    if (control->get_param(GSPARAM(ENABLE_DETUNE)) != 0.0) {
+        ImGui::AlignTextToFramePadding();
+        ImGui::Text("Detune");
+        imguix::same_line_right_col();
+        ImGui::SetNextItemWidth(-FLT_MIN);
+
+        slider_parameter(GSPARAM(DETUNE), "##Detune", -200.f, 200.f, "%.0f");
+    }
+
+    // vibrato
+    if (control->get_param(GSPARAM(ENABLE_VIBRATO)) != 0.0) {
+        static const char *vibrato_presets[] = {"none",  "light", "delayed",
+                                                "heavy", "shaky", "custom"};
+
+        ImGui::AlignTextToFramePadding();
+        ImGui::Text("Vibrato");
+        imguix::same_line_right_col();
+        ImGui::SetNextItemWidth(-FLT_MIN);
+
+        int vibrato_preset;
+        combo_parameter(GSPARAM(VIBRATO_PRESET), "##VibratoPreset",
+                        &vibrato_preset, vibrato_presets, 6);
+
+        // show custom vibrato
+        if (vibrato_preset == BBXS_VIBRATO_PRESET_CUSTOM) {
+            // vibrato depth
+            ImGui::AlignTextToFramePadding();
+            ImGui::Bullet();
+            ImGui::Text("Depth");
+
+            imguix::same_line_right_col();
+            ImGui::SetNextItemWidth(-FLT_MIN);
+            slider_parameter(GSPARAM(VIBRATO_DEPTH), "##VibratoDepth", 0.f, 2.f,
+                             "%.2f");
+
+            // vibrato speed
+            ImGui::AlignTextToFramePadding();
+            ImGui::Bullet();
+            ImGui::Text("Speed");
+
+            imguix::same_line_right_col();
+            ImGui::SetNextItemWidth(-FLT_MIN);
+            slider_parameter(GSPARAM(VIBRATO_SPEED), "##VibratoSpeed", 0.f, 3.f,
+                             "×%.1f");
+
+            // vibrato delay
+            ImGui::AlignTextToFramePadding();
+            ImGui::Bullet();
+            ImGui::Text("Delay");
+
+            imguix::same_line_right_col();
+            ImGui::SetNextItemWidth(-FLT_MIN);
+            slider_parameter(GSPARAM(VIBRATO_DELAY), "##VibratoDelay", 0.f,
+                             50.f, "%.0f");
+
+            // vibrato type
+            ImGui::AlignTextToFramePadding();
+            ImGui::Bullet();
+            ImGui::Text("Type");
+
+            combo_parameter(GSPARAM(VIBRATO_TYPE), "##VibratoType", nullptr,
+                            "normal\0shaky\0");
+        }
+    }
+
+    // note filter
+    if (control->get_param(GSPARAM(ENABLE_NOTE_FILTER)) != 0.0) {
+        ImGui::AlignTextToFramePadding();
+        ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing,
+                            ImGui::GetStyle().ItemInnerSpacing);
+        ImGui::Text("Note Filt");
+
+        ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(2.f, 0.f));
+        ImGui::SameLine();
+        if (ImGui::SmallButton("+##noteFiltMaximize")) {
+            instr_tab.cur_page = INSTR_PAGE_NOTE_FILTER;
+        }
+        ImGui::PopStyleVar(2);
+
+        imguix::same_line_right_col();
+        instr_tab.filter_editor.draw("notefiltctl", control,
+                                     widgets::FILTER_GROUP_NOTE,
+                                     ImVec2(ImGui::GetContentRegionAvail().x,
+                                            ImGui::GetFrameHeight() * 1.75f));
+    }
+
+    draw_audio_effect_parameters();
+}
 
 void instr_interface::draw_modulation_pad() {
     imguix::centered_text("Modulation");
@@ -511,8 +720,8 @@ void instr_interface::draw_custom_chip_gui1() {
 
     const char *load_preset_txt = "Load Preset";
 
-    float content_width = ImGui::CalcTextSize(load_preset_txt).x +
-                          style.FramePadding.x * 2;
+    float content_width =
+        ImGui::CalcTextSize(load_preset_txt).x + style.FramePadding.x * 2;
     // + style.ItemSpacing.x + ImGui::CalcTextSize("+").x
     // + style.FramePadding.x * 2;
 
@@ -547,8 +756,7 @@ void instr_interface::draw_custom_chip_gui1() {
         ImGui::EndPopup();
     }
 
-    if (is_dirty)
-        control->invalidate_exstate();
+    if (is_dirty) control->invalidate_exstate();
 }
 
 void instr_interface::draw_custom_chip_gui2() {

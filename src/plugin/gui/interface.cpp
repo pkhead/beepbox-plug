@@ -3,13 +3,18 @@
 #include <beepbox_synth.h>
 #include <cstring>
 #include <imgui/imgui.h>
+#include <type_traits>
 
 #include "../params.hpp"
 #include "controller.hpp"
+#include "imguix.hpp"
 #include "window.hpp"
 
 #define CPARAM(MODULE, NAME) BBXPLUG_CTLPARAM(MODULE, NAME)
 #define PARAM(MODULE, NAME) param_global_id(bbxplug::MODULE_##MODULE, NAME)
+#define FXPARAM(EFFECT, NAME) BBXPLUG_FXPARAM(EFFECT, NAME)
+#define IS_EFFECT_ENABLED(NAME)                                                \
+    (control->get_param(CPARAM(EFFECT, ENABLE_##NAME)) != 0)
 
 using namespace bbxplug::gui;
 
@@ -188,3 +193,71 @@ bool interface::checkbox_parameter(bbxplug::param_id pid, const char *id,
 
 void interface::draw_filter_page(widgets::filter_editor *editor,
                                  widgets::filter_group_id group) {}
+
+void interface::draw_audio_effect_parameters() {
+    // distortion
+    if (IS_EFFECT_ENABLED(DISTORTION)) {
+        ImGui::AlignTextToFramePadding();
+        ImGui::Text("Distortion");
+        imguix::same_line_right_col();
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        slider_parameter(FXPARAM(DISTORTION, POWER), "##distortionPower", 0.f,
+                         BBXS_DISTORTION_MAX, "%0.f");
+    }
+
+    // bitcrusher
+    if (IS_EFFECT_ENABLED(BITCRUSHER)) {
+        ImGui::AlignTextToFramePadding();
+        ImGui::Text("Bit Crush");
+        imguix::same_line_right_col();
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        slider_parameter(FXPARAM(BITCRUSHER, BIT_QUANTIZATION),
+                         "##bitCrushQuant", 0.f,
+                         BBXS_BITCRUSHER_QUANTIZATION_MAX, "%0.f");
+
+        ImGui::AlignTextToFramePadding();
+        ImGui::Text("Freq Crush");
+        imguix::same_line_right_col();
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        slider_parameter(FXPARAM(BITCRUSHER, FREQ_QUANTIZATION),
+                         "##bitCrushFreqQuant", 0.f, BBXS_BITCRUSHER_FREQ_MAX,
+                         "%0.f");
+    }
+
+    // chorus
+    if (IS_EFFECT_ENABLED(CHORUS)) {
+        ImGui::AlignTextToFramePadding();
+        ImGui::Text("Chorus");
+        imguix::same_line_right_col();
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        slider_parameter(FXPARAM(CHORUS, CHORUS), "##chorus", 0.f,
+                         BBXS_CHORUS_MAX, "%.0f");
+    }
+
+    // echo
+    if (IS_EFFECT_ENABLED(ECHO)) {
+        ImGui::AlignTextToFramePadding();
+        ImGui::Text("Echo");
+        imguix::same_line_right_col();
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        slider_parameter(FXPARAM(ECHO, SUSTAIN), "##echoSustain", 0.f,
+                         BBXS_ECHO_SUSTAIN_MAX, "%.0f");
+
+        ImGui::AlignTextToFramePadding();
+        ImGui::Text("Echo Delay");
+        imguix::same_line_right_col();
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        slider_parameter(FXPARAM(ECHO, DELAY), "##echoDelay", 0.f,
+                         BBXS_ECHO_DELAY_MAX, "%.0f");
+    }
+
+    // reverb
+    if (IS_EFFECT_ENABLED(REVERB)) {
+        ImGui::AlignTextToFramePadding();
+        ImGui::Text("Reverb");
+        imguix::same_line_right_col();
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        slider_parameter(FXPARAM(REVERB, REVERB), "##reverb", 0.f,
+                         BBXS_REVERB_MAX, "%.0f");
+    }
+}

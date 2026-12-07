@@ -59,6 +59,7 @@ class interface : public log_source {
 
     void draw_filter_page(widgets::filter_editor *editor,
                           widgets::filter_group_id group);
+    void draw_audio_effect_parameters();
 };
 
 } // namespace bbxplug::gui
