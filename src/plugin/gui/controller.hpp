@@ -20,7 +20,7 @@ enum event_type : uint8_t {
     EVENT_TYPE_PARAM_GESTURE_END,
     EVENT_TYPE_ADD_ENVELOPE,
     EVENT_TYPE_REMOVE_ENVELOPE,
-    EVENT_TYPE_MODIFY_ENVELOPE,
+    EVENT_TYPE_UPDATE_ENVELOPE,
     EVENT_TYPE_UPDATE_EXSTATE,
 };
 
@@ -49,7 +49,7 @@ struct event_data {
         struct {
             uint32_t index;
             bbxs_envelope_s envelope;
-        } modify_envelope;
+        } update_envelope;
 
         struct {
             uint8_t module_index;
@@ -86,6 +86,33 @@ class controller : public log_source {
     void param_change(param_id id, double new_value);
     void param_gesture_end(param_id id);
 
+    inline int get_envelope_count() const { return (int)envelopes.size(); }
+
+    inline void add_envelope() {
+        envelopes.push_back(bbxs_envelope_s{});
+        enqueue_out_event({.type = EVENT_TYPE_ADD_ENVELOPE});
+    }
+
+    inline void remove_envelope(uint32_t idx) {
+        enqueue_out_event({
+            .type = EVENT_TYPE_REMOVE_ENVELOPE,
+            .envelope_removal = {.index = idx},
+        });
+        envelopes.erase(envelopes.begin() + idx);
+    }
+
+    inline bbxs_envelope_s get_envelope(uint32_t idx) const {
+        return envelopes[idx];
+    }
+
+    inline void update_envelope(uint32_t idx, bbxs_envelope_s env) {
+        envelopes[idx] = env;
+        enqueue_out_event({
+            .type = EVENT_TYPE_UPDATE_ENVELOPE,
+            .update_envelope = {.index = idx, .envelope = env},
+        });
+    }
+
     void *get_exstate(size_t *size);
     void invalidate_exstate();
 
@@ -95,6 +122,7 @@ class controller : public log_source {
     inline void request_resync() {
         is_resync_requested.store(true, std::memory_order_release);
     }
+    /// dequeue output event. this function is thread-safe.
     inline bool dequeue_event(event_data *ev) {
         return out_events.dequeue(*ev);
     }

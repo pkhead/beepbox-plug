@@ -49,6 +49,8 @@ class instr_interface : public interface {
     void draw_modulation_pad();
     void draw_eq_page(filter_group_id group);
 
+    void get_envelope_targets(
+        std::vector<bbxs_envelope_compute_index_e> &targets) const;
     void apply_custom_chip_preset(int preset, int8_t *wave);
 };
 

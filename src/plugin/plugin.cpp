@@ -5,8 +5,8 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <plugwin/window.hpp>
 #include <new>
+#include <plugwin/window.hpp>
 
 #ifdef _MSC_VER
 #    define strncpy(DEST, SRC, LEN) strcpy_s(DEST, LEN, SRC)
@@ -193,6 +193,24 @@ void plugin::process_gui_event(const gui::event_data &event,
             .value = value,
         };
         process->out_events->try_push(process->out_events, &cev.header);
+        break;
+    }
+
+    case gui::EVENT_TYPE_ADD_ENVELOPE:
+        bbxs_synth_add_envelope((bbxs_synth_s *)instrument->get_bbxs_object());
+        break;
+
+    case gui::EVENT_TYPE_REMOVE_ENVELOPE:
+        bbxs_synth_remove_envelope(
+            (bbxs_synth_s *)instrument->get_bbxs_object(),
+            event.envelope_removal.index);
+        break;
+
+    case gui::EVENT_TYPE_UPDATE_ENVELOPE: {
+        bbxs_envelope_s *env = bbxs_synth_get_envelope(
+            (bbxs_synth_s *)instrument->get_bbxs_object(),
+            (uint8_t)event.update_envelope.index);
+        *env = event.update_envelope.envelope;
         break;
     }
 

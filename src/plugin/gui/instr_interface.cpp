@@ -63,6 +63,43 @@ void instr_interface::apply_custom_chip_preset(int preset, int8_t *wave) {
     }
 }
 
+void instr_interface::get_envelope_targets(
+    std::vector<bbxs_envelope_compute_index_e> &targets) const {
+    targets.clear();
+    targets.push_back(BBXS_ENV_INDEX_NONE);
+    targets.push_back(BBXS_ENV_INDEX_NOTE_VOLUME);
+
+    int size;
+    const bbxs_envelope_compute_index_e *inst_targets =
+        bbxs_synth_envelope_targets(control->get_synth_type(), &size);
+    targets.reserve(targets.size() + size);
+
+    for (int i = 0; i < size; i++)
+        targets.push_back(inst_targets[i]);
+
+    if (control->get_param(GSPARAM(ENABLE_PITCH_SHIFT)))
+        targets.push_back(BBXS_ENV_INDEX_PITCH_SHIFT);
+
+    if (control->get_param(GSPARAM(ENABLE_DETUNE)))
+        targets.push_back(BBXS_ENV_INDEX_DETUNE);
+
+    if (control->get_param(GSPARAM(ENABLE_VIBRATO)))
+        targets.push_back(BBXS_ENV_INDEX_VIBRATO_DEPTH);
+
+    if (control->get_param(GSPARAM(ENABLE_NOTE_FILTER))) {
+        targets.push_back(BBXS_ENV_INDEX_NOTE_FILTER_ALL_FREQS);
+
+        for (int i = 0; i < BBXS_FILTER_GROUP_COUNT; i++) {
+            int filt_type =
+                (int)control->get_param(GSPARAM(NOTE_FILTER_TYPE0) + i * 3);
+            if (filt_type != BBXS_FILTER_TYPE_OFF) {
+                int target = BBXS_ENV_INDEX_NOTE_FILTER_FREQ0 + i;
+                targets.push_back((bbxs_envelope_compute_index_e)target);
+            }
+        }
+    }
+}
+
 void instr_interface::draw() {
     interface::draw();
 
@@ -204,6 +241,100 @@ void instr_interface::draw_tab_instrument() {
 
 void instr_interface::draw_envelope_editor() {
     imguix::centered_text("Envelopes");
+
+    ImGuiStyle &style = ImGui::GetStyle();
+    std::vector<bbxs_envelope_s> &envelopes = control->envelopes;
+
+    if (control->get_envelope_count() < BBXS_MAX_ENVELOPE_COUNT) {
+        ImGui::SameLine();
+        // why do i need to subtract one pixel
+        ImGui::SetCursorPosX(ImGui::GetWindowContentRegionMax().x -
+                             ImGui::GetFrameHeight() - 1);
+
+        if (ImGui::Button("+##AddEnvelope", ImVec2(ImGui::GetFrameHeight(),
+                                                   ImGui::GetFrameHeight()))) {
+            control->add_envelope();
+        }
+    }
+
+    bbxs_synth_type_e syn_type = control->get_synth_type();
+    const char **curve_names = bbxs_envelope_curve_preset_names();
+
+    for (int env_idx = 0; env_idx < envelopes.size(); env_idx++) {
+        bbxs_envelope_s env = control->get_envelope(env_idx);
+        bool is_env_dirty = false;
+
+        const char *env_target_str = bbxs_envelope_index_name(env.index);
+        assert(env_target_str);
+
+        ImGui::PushID(env_idx);
+
+        // there will be a square deletion button at the right side of each
+        // line. then, i want to have each combobox take half of the available
+        // content width, and also have X spacing inbetween all items be the
+        // same as inner spacing X
+        float item_width =
+            (ImGui::GetContentRegionAvail().x - ImGui::GetFrameHeight() -
+             style.ItemInnerSpacing.x * 2) /
+            2.f;
+        ImGui::PushStyleVar(
+            ImGuiStyleVar_ItemSpacing,
+            ImVec2(style.ItemInnerSpacing.x, style.ItemSpacing.y));
+
+        // envelope target combobox
+        ImGui::SetNextItemWidth(item_width);
+        if (ImGui::BeginCombo("##target", env_target_str)) {
+            std::vector<bbxs_envelope_compute_index_e> targets;
+            get_envelope_targets(targets);
+
+            for (int i = 0; i < targets.size(); i++) {
+                const char *name = bbxs_envelope_index_name(targets[i]);
+                assert(name);
+
+                bool is_selected = env.index == targets[i];
+                if (ImGui::Selectable(name, is_selected)) {
+                    env.index = targets[i];
+                    is_env_dirty = true;
+                }
+
+                if (is_selected) ImGui::SetItemDefaultFocus();
+            }
+
+            ImGui::EndCombo();
+        }
+
+        // envelope curve preset combobox
+        ImGui::SetNextItemWidth(item_width);
+        ImGui::SameLine();
+        if (ImGui::BeginCombo("##curve", curve_names[env.curve_preset])) {
+            for (int i = 0; i < BBXS_ENVELOPE_CURVE_PRESET_COUNT; i++) {
+                bool is_selected = env.curve_preset == i;
+                if (ImGui::Selectable(curve_names[i], is_selected)) {
+                    env.curve_preset = i;
+                    is_env_dirty = true;
+                }
+
+                if (is_selected) ImGui::SetItemDefaultFocus();
+            }
+            ImGui::EndCombo();
+        }
+
+        // envelope deletion button
+        ImGui::SameLine();
+        if (ImGui::Button("×", ImVec2(ImGui::GetFrameHeight(),
+                                      ImGui::GetFrameHeight()))) {
+            control->remove_envelope(env_idx--);
+            // don't want to modify a deleted envelope...
+            is_env_dirty = false;
+        }
+
+        ImGui::PopID();
+        ImGui::PopStyleVar();
+
+        if (is_env_dirty) {
+            control->update_envelope(env_idx, env);
+        }
+    }
 }
 
 void instr_interface::draw_effect_editor() {
