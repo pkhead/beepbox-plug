@@ -37,6 +37,8 @@ class device : public log_source {
     virtual void stop_processing() {}
 
     virtual clap_process_status process(const clap_process_t *process);
+    virtual void process_event(const clap_event_header_t *hdr,
+                               const clap_output_events_t *out_events) {}
 
     virtual uint32_t param_count() = 0;
     virtual param_id get_param_id(uint32_t index) const = 0;
@@ -44,8 +46,8 @@ class device : public log_source {
     virtual bool set_param(param_id id, double value, void *cookie) = 0;
     virtual bool get_param(param_id id, double *value,
                            const void *cookie) const = 0;
-    virtual void flush_params(const clap_input_events_t *in,
-                              const clap_output_events_t *out) {};
+    void flush_params(const clap_input_events_t *in,
+                      const clap_output_events_t *out);
 
     virtual bool save_state(const clap_ostream_t *stream) const {
         return false;
@@ -61,8 +63,6 @@ class device : public log_source {
 
   protected:
     virtual void process_transport(const clap_event_transport *transport) {};
-    virtual void process_event(const clap_event_header_t *hdr,
-                               const clap_output_events_t *out_events) {}
     virtual clap_process_status run(float **output, uint32_t frame_count,
                                     uint32_t start_frame,
                                     const clap_output_events_t *out_events) = 0;

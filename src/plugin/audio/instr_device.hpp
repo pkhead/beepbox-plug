@@ -34,7 +34,10 @@ class instr_device : public device {
     void deactivate() override;
     bool start_processing() override;
     void stop_processing() override;
+
     clap_process_status process(const clap_process_t *process) override;
+    void process_event(const clap_event_header_t *hdr,
+                       const clap_output_events_t *out_events) override;
 
     void set_effect_active(bbxs_effect_type_e effect, bool value);
     // bool instr_is_module_active(const instrument_s *instr, instr_module_e
@@ -46,8 +49,6 @@ class instr_device : public device {
     bool set_param(param_id id, double value, void *cookie) override;
     bool get_param(param_id id, double *value,
                    const void *cookie) const override;
-    void flush_params(const clap_input_events_t *in,
-                      const clap_output_events_t *out) override;
 
     bool save_state(const clap_ostream_t *stream) const override;
     bool load_state(const clap_istream_t *stream) override;
@@ -194,8 +195,6 @@ class instr_device : public device {
                             uint32_t start_frame,
                             const clap_output_events_t *out_events) override;
     void process_transport(const clap_event_transport *transport) override;
-    void process_event(const clap_event_header_t *hdr,
-                       const clap_output_events_t *out_events) override;
 
     static inline bool voice_match(const voice_data *voice, int32_t note_id,
                                    int16_t channel, int16_t port_index,

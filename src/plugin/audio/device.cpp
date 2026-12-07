@@ -71,3 +71,12 @@ clap_process_status device::process(const clap_process_t *process) {
 
     return stat;
 }
+
+void device::flush_params(const clap_input_events_t *in,
+                          const clap_output_events_t *out) {
+    uint32_t event_count = in->size(in);
+    for (uint32_t evi = 0; evi < event_count; evi++) {
+        const clap_event_header_t *ev_header = in->get(in, evi);
+        process_event(ev_header, out);
+    }
+}

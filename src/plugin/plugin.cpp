@@ -148,6 +148,7 @@ void plugin::process_gui_event(const gui::event_data &event,
             .param_id = event.gesture.param_id,
         };
         process->out_events->try_push(process->out_events, &cev.header);
+        instrument->process_event(&cev.header, process->out_events);
         break;
     }
 
@@ -161,6 +162,7 @@ void plugin::process_gui_event(const gui::event_data &event,
                 },
             .param_id = event.gesture.param_id,
         };
+        instrument->process_event(&cev.header, process->out_events);
         process->out_events->try_push(process->out_events, &cev.header);
         break;
     }
@@ -168,13 +170,6 @@ void plugin::process_gui_event(const gui::event_data &event,
     case gui::EVENT_TYPE_PARAM_CHANGE: {
         param_id id = event.param_value.param_id;
         double value = event.param_value.value;
-
-        BBXPLUG_LOG_INFO("set parameter %i to %.3f", (int)id, value);
-        if (!instrument->set_param(id, value, nullptr)) {
-            BBXPLUG_LOG_ERROR(
-                "plugin::process_gui_event: could not set param %i", id);
-            break;
-        }
 
         clap_event_param_value cev = {
             .header =
@@ -192,6 +187,7 @@ void plugin::process_gui_event(const gui::event_data &event,
 
             .value = value,
         };
+        instrument->process_event(&cev.header, process->out_events);
         process->out_events->try_push(process->out_events, &cev.header);
         break;
     }
