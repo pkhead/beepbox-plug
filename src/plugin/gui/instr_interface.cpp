@@ -523,6 +523,8 @@ void instr_interface::draw_effect_editor() {
             ImGui::Bullet();
             ImGui::Text("Type");
 
+            imguix::same_line_right_col();
+            ImGui::SetNextItemWidth(-FLT_MIN);
             changed |= combo_parameter(GSPARAM(VIBRATO_TYPE), "##VibratoType",
                                        nullptr, "normal\0shaky\0");
 
