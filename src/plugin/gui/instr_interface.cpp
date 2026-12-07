@@ -48,20 +48,16 @@ void instr_interface::draw_tab_instrument() {
 
     imguix::same_line_right_col();
     ImGui::SetNextItemWidth(-FLT_MIN);
-    int curType = control->get_param(CPARAM(SYNTH, TYPE));
-    if (ImGui::Combo("##gentype", &curType, types, BBXS_SYNTH_COUNT)) {
-        control->param_gesture_begin(CPARAM(SYNTH, TYPE));
-        control->param_change(CPARAM(SYNTH, TYPE), (double)curType);
-        control->param_gesture_end(CPARAM(SYNTH, TYPE));
-    }
+    combo_parameter(CPARAM(SYNTH, TYPE), "##gentype", nullptr, types,
+                    BBXS_SYNTH_COUNT);
 
     // volume
     ImGui::AlignTextToFramePadding();
     ImGui::Text("Volume");
     imguix::same_line_right_col();
     ImGui::SetNextItemWidth(-FLT_MIN);
-    slider_parameter(PARAM(VOLUME, BBXS_VOLUME_PARAM_VOLUME), "##volume", -25.0,
-                     25.0, "%.0f");
+    islider_parameter(PARAM(VOLUME, BBXS_VOLUME_PARAM_VOLUME), "##volume", -25,
+                      25);
 
     // panning
     ImGui::AlignTextToFramePadding();
@@ -72,8 +68,8 @@ void instr_interface::draw_tab_instrument() {
 
     imguix::same_line_right_col();
     ImGui::SetNextItemWidth(-FLT_MIN);
-    slider_parameter(PARAM(PANNING, BBXS_PANNING_PARAM_PAN), "##panning", 0.f,
-                     BBXS_PAN_VALUE_MAX, "%.0f");
+    islider_parameter(PARAM(PANNING, BBXS_PANNING_PARAM_PAN), "##panning", 0,
+                      BBXS_PAN_VALUE_MAX);
 
     // pan delay
     if (instr_tab.show_pan_delay) {
@@ -82,8 +78,8 @@ void instr_interface::draw_tab_instrument() {
         ImGui::Text("Delay");
         imguix::same_line_right_col();
         ImGui::SetNextItemWidth(-FLT_MIN);
-        slider_parameter(PARAM(PANNING, BBXS_PANNING_PARAM_PAN_DELAY),
-                         "##panDelay", 0.f, BBXS_PAN_DELAY_MAX, "%.0f");
+        islider_parameter(PARAM(PANNING, BBXS_PANNING_PARAM_PAN_DELAY),
+                          "##panDelay", 0, BBXS_PAN_DELAY_MAX);
     }
 
     // a bit annoying that some uis separated like this
@@ -285,8 +281,7 @@ void instr_interface::draw_effect_editor() {
         imguix::same_line_right_col();
         ImGui::SetNextItemWidth(-FLT_MIN);
 
-        slider_parameter(GSPARAM(PITCH_SHIFT), "##Pitch Shift", -12.f, 12.f,
-                         "%.0f");
+        islider_parameter(GSPARAM(PITCH_SHIFT), "##Pitch Shift", -12, 12);
     }
 
     // detune
@@ -296,7 +291,7 @@ void instr_interface::draw_effect_editor() {
         imguix::same_line_right_col();
         ImGui::SetNextItemWidth(-FLT_MIN);
 
-        slider_parameter(GSPARAM(DETUNE), "##Detune", -200.f, 200.f, "%.0f");
+        islider_parameter(GSPARAM(DETUNE), "##Detune", -200, 200);
     }
 
     // vibrato
@@ -342,8 +337,7 @@ void instr_interface::draw_effect_editor() {
 
             imguix::same_line_right_col();
             ImGui::SetNextItemWidth(-FLT_MIN);
-            slider_parameter(GSPARAM(VIBRATO_DELAY), "##VibratoDelay", 0.f,
-                             50.f, "%.0f");
+            islider_parameter(GSPARAM(VIBRATO_DELAY), "##VibratoDelay", 0, 50);
 
             // vibrato type
             ImGui::AlignTextToFramePadding();
@@ -393,20 +387,13 @@ void instr_interface::draw_chip_gui1() {
 
     imguix::same_line_right_col();
     ImGui::SetNextItemWidth(-FLT_MIN);
-    {
-        param_id pid = SPARAM(CHIP, WAVEFORM);
-        int p_wave = control->get_param(pid);
-        const bbxs_param_info_s *p_info = bbxs_synth_param_info(
-            control->get_synth_type(), BBXS_CHIP_PARAM_WAVEFORM);
-        assert(p_info);
-        const char **waveNames = p_info->enum_values;
-        if (ImGui::Combo("##wave", &p_wave, waveNames, BBXS_CHIP_WAVE_COUNT)) {
-            control->param_gesture_begin(pid);
-            control->param_change(pid, (double)p_wave);
-            control->param_gesture_end(pid);
-        }
-        param_item_controls(pid);
-    }
+
+    const bbxs_param_info_s *p_info = bbxs_synth_param_info(
+        control->get_synth_type(), BBXS_CHIP_PARAM_WAVEFORM);
+    assert(p_info);
+    const char **wave_names = p_info->enum_values;
+    combo_parameter(SPARAM(CHIP, WAVEFORM), "##wave", nullptr, wave_names,
+                    BBXS_CHIP_WAVE_COUNT);
 }
 
 void instr_interface::draw_chip_gui2() {
@@ -415,35 +402,18 @@ void instr_interface::draw_chip_gui2() {
 
     imguix::same_line_right_col();
     ImGui::SetNextItemWidth(-FLT_MIN);
-    {
-        param_id pid = SPARAM(CHIP, UNISON);
-        int p_unison = control->get_param(pid);
-        const bbxs_param_info_s *p_info = bbxs_synth_param_info(
-            control->get_synth_type(), BBXS_CHIP_PARAM_UNISON);
-        assert(p_info);
-        const char **unison_names = p_info->enum_values;
-        if (ImGui::Combo("##unison", &p_unison, unison_names,
-                         BBXS_UNISON_COUNT)) {
-            control->param_gesture_begin(pid);
-            control->param_change(pid, (double)p_unison);
-            control->param_gesture_end(pid);
-        }
-        param_item_controls(pid);
-    }
+
+    const bbxs_param_info_s *p_info =
+        bbxs_synth_param_info(BBXS_SYNTH_CHIP, BBXS_CHIP_PARAM_UNISON);
+    assert(p_info);
+    const char **unison_names = p_info->enum_values;
+    combo_parameter(SPARAM(CHIP, UNISON), "##unison", nullptr, unison_names,
+                    BBXS_UNISON_COUNT);
 }
 
 void instr_interface::draw_fm_gui() {
     // operator parameters
     static const char *name[] = {"1.", "2.", "3.", "4."};
-
-    int p_algo = (int)control->get_param(SPARAM(FM, ALGORITHM));
-    int p_freq[4] = {
-        (int)control->get_param(SPARAM(FM, FREQ1)),
-        (int)control->get_param(SPARAM(FM, FREQ2)),
-        (int)control->get_param(SPARAM(FM, FREQ3)),
-        (int)control->get_param(SPARAM(FM, FREQ4)),
-    };
-    int p_fdbk_type = (int)control->get_param(SPARAM(FM, FEEDBACK_TYPE));
 
     // algorithm
     ImGui::AlignTextToFramePadding();
@@ -453,19 +423,12 @@ void instr_interface::draw_fm_gui() {
     float algo_end_x = ImGui::GetCursorPosX();
     ImGui::SetNextItemWidth(-FLT_MIN);
 
-    {
-        param_id pid = SPARAM(FM, ALGORITHM);
-        const bbxs_param_info_s *p_info =
-            bbxs_synth_param_info(BBXS_SYNTH_FM, BBXS_FM_PARAM_ALGORITHM);
-        assert(p_info);
-        const char **algo_names = p_info->enum_values;
-        if (ImGui::Combo("##algo", &p_algo, algo_names, 13)) {
-            control->param_gesture_begin(pid);
-            control->param_change(pid, (double)p_algo);
-            control->param_gesture_end(pid);
-        }
-        param_item_controls(pid);
-    }
+    const bbxs_param_info_s *p_algo_info =
+        bbxs_synth_param_info(BBXS_SYNTH_FM, BBXS_FM_PARAM_ALGORITHM);
+    assert(p_algo_info);
+    const char **algo_names = p_algo_info->enum_values;
+    combo_parameter(SPARAM(FM, ALGORITHM), "##algo", nullptr, algo_names,
+                    p_algo_info->max_value);
 
     // operator parameters
     for (int op = 0; op < 4; op++) {
@@ -476,28 +439,20 @@ void instr_interface::draw_fm_gui() {
         ImGui::SameLine();
         ImGui::SetNextItemWidth(algo_end_x - ImGui::GetCursorPosX() -
                                 ImGui::GetStyle().ItemSpacing.x);
-        // ImGui::Text("%i", gui->freq[op]);
 
-        param_id pid = SPARAM(FM, FREQ1) + op * 2;
-        int local_pid = pid & PARAM_LOCAL_INDEX_MASK;
+        param_id freq_pid = SPARAM(FM, FREQ1) + op * 2;
+        int freq_pid_local = freq_pid & PARAM_LOCAL_INDEX_MASK;
 
         const bbxs_param_info_s *p_info =
-            bbxs_synth_param_info(BBXS_SYNTH_FM, local_pid);
+            bbxs_synth_param_info(BBXS_SYNTH_FM, freq_pid_local);
         assert(p_info);
         const char **freq_ratios = p_info->enum_values;
-
-        if (ImGui::Combo("##freq", &p_freq[op], freq_ratios, BBXS_FM_FREQ_COUNT,
-                         ImGuiComboFlags_HeightLargest)) {
-            control->param_gesture_begin(pid);
-            control->param_change(pid, p_freq[op]);
-            control->param_gesture_end(pid);
-        }
-        param_item_controls(pid);
+        combo_parameter(freq_pid, "##freq", nullptr, freq_ratios,
+                        BBXS_FM_FREQ_COUNT, ImGuiComboFlags_HeightLargest);
 
         imguix::same_line_right_col();
         ImGui::SetNextItemWidth(-FLT_MIN);
-        slider_parameter(SPARAM(FM, VOLUME1) + op * 2, "##vol", 0.0f, 15.0f,
-                         "%.0f");
+        islider_parameter(SPARAM(FM, VOLUME1) + op * 2, "##vol", 0, 15);
         ImGui::PopID();
     }
 
@@ -508,21 +463,13 @@ void instr_interface::draw_fm_gui() {
     imguix::same_line_right_col();
     float feedback_end_x = ImGui::GetCursorPosX();
     ImGui::SetNextItemWidth(-FLT_MIN);
-    {
-        const bbxs_param_info_s *p_info =
-            bbxs_synth_param_info(BBXS_SYNTH_FM, BBXS_FM_PARAM_FEEDBACK_TYPE);
-        assert(p_info);
-        const char **feedback_names = p_info->enum_values;
-        param_id pid = SPARAM(FM, FEEDBACK_TYPE);
 
-        if (ImGui::Combo("##fdbk", &p_fdbk_type, feedback_names,
-                         BBXS_FM_FEEDBACK_TYPE_COUNT)) {
-            control->param_gesture_begin(pid);
-            control->param_change(pid, (double)p_fdbk_type);
-            control->param_gesture_end(pid);
-        }
-        param_item_controls(pid);
-    }
+    const bbxs_param_info_s *p_fdbk_info =
+        bbxs_synth_param_info(BBXS_SYNTH_FM, BBXS_FM_PARAM_FEEDBACK_TYPE);
+    assert(p_fdbk_info);
+    const char **feedback_names = p_fdbk_info->enum_values;
+    combo_parameter(SPARAM(FM, FEEDBACK_TYPE), "##fdbk", nullptr,
+                    feedback_names, BBXS_FM_FEEDBACK_TYPE_COUNT);
 
     // feedback volume
     ImGui::AlignTextToFramePadding();
@@ -531,7 +478,7 @@ void instr_interface::draw_fm_gui() {
     imguix::same_line_right_col();
     ImGui::SetCursorPosX(feedback_end_x);
     ImGui::SetNextItemWidth(-FLT_MIN);
-    slider_parameter(SPARAM(FM, FEEDBACK_VOLUME), "##vol", 0.0f, 15.0f, "%.0f");
+    islider_parameter(SPARAM(FM, FEEDBACK_VOLUME), "##vol", 0, 15);
 }
 
 void instr_interface::draw_noise_gui1() {
@@ -541,18 +488,12 @@ void instr_interface::draw_noise_gui1() {
     imguix::same_line_right_col();
     ImGui::SetNextItemWidth(-FLT_MIN);
 
-    param_id pid = SPARAM(NOISE, TYPE);
-    int p_noise = control->get_param(pid);
     const bbxs_param_info_s *p_info =
         bbxs_synth_param_info(BBXS_SYNTH_NOISE, BBXS_NOISE_PARAM_TYPE);
     assert(p_info);
     const char **noise_names = p_info->enum_values;
-    if (ImGui::Combo("##wave", &p_noise, noise_names, BBXS_NOISE_COUNT)) {
-        control->param_gesture_begin(pid);
-        control->param_change(pid, (double)p_noise);
-        control->param_gesture_end(pid);
-    }
-    param_item_controls(pid);
+    combo_parameter(SPARAM(NOISE, TYPE), "##wave", nullptr, noise_names,
+                    BBXS_NOISE_COUNT);
 }
 
 void instr_interface::draw_noise_gui2() {
@@ -562,18 +503,12 @@ void instr_interface::draw_noise_gui2() {
     imguix::same_line_right_col();
     ImGui::SetNextItemWidth(-FLT_MIN);
 
-    param_id pid = SPARAM(NOISE, UNISON);
-    int p_unison = control->get_param(pid);
     const bbxs_param_info_s *p_info =
         bbxs_synth_param_info(BBXS_SYNTH_NOISE, BBXS_NOISE_PARAM_UNISON);
     assert(p_info);
     const char **unison_names = p_info->enum_values;
-    if (ImGui::Combo("##unison", &p_unison, unison_names, BBXS_UNISON_COUNT)) {
-        control->param_gesture_begin(pid);
-        control->param_change(pid, (double)p_unison);
-        control->param_gesture_end(pid);
-    }
-    param_item_controls(pid);
+    combo_parameter(SPARAM(NOISE, UNISON), "##unison", nullptr, unison_names,
+                    BBXS_UNISON_COUNT);
 }
 
 void instr_interface::draw_pwm_gui() {
@@ -582,8 +517,8 @@ void instr_interface::draw_pwm_gui() {
 
     imguix::same_line_right_col();
     ImGui::SetNextItemWidth(-FLT_MIN);
-    slider_parameter(SPARAM(PULSE_WIDTH, WIDTH), "##pwm", BBXS_PULSE_WIDTH_MIN,
-                     BBXS_PULSE_WIDTH_MAX, "%.0f");
+    islider_parameter(SPARAM(PULSE_WIDTH, WIDTH), "##pwm", BBXS_PULSE_WIDTH_MIN,
+                      BBXS_PULSE_WIDTH_MAX);
 }
 
 void instr_interface::draw_supersaw_gui() {
@@ -592,26 +527,26 @@ void instr_interface::draw_supersaw_gui() {
     ImGui::AlignTextToFramePadding();
     ImGui::Text("Dynamism");
     imguix::same_line_right_col();
-    slider_parameter(SPARAM(SUPERSAW, DYNAMISM), "##dyn", 0.f,
-                     BBXS_SUPERSAW_DYNAMISM_MAX, "%.0f");
+    islider_parameter(SPARAM(SUPERSAW, DYNAMISM), "##dyn", 0,
+                      BBXS_SUPERSAW_DYNAMISM_MAX);
 
     ImGui::AlignTextToFramePadding();
     ImGui::Text("Spread");
     imguix::same_line_right_col();
-    slider_parameter(SPARAM(SUPERSAW, SPREAD), "##spread", 0.f,
-                     BBXS_SUPERSAW_SPREAD_MAX, "%.0f");
+    islider_parameter(SPARAM(SUPERSAW, SPREAD), "##spread", 0,
+                      BBXS_SUPERSAW_SPREAD_MAX);
 
     ImGui::AlignTextToFramePadding();
     ImGui::Text("Saw↔Pulse");
     imguix::same_line_right_col();
-    slider_parameter(SPARAM(SUPERSAW, SHAPE), "##shape", 0.f,
-                     BBXS_SUPERSAW_SHAPE_MAX, "%.0f");
+    islider_parameter(SPARAM(SUPERSAW, SHAPE), "##shape", 0,
+                      BBXS_SUPERSAW_SHAPE_MAX);
 
     ImGui::AlignTextToFramePadding();
     ImGui::Text("Pulse Width");
     imguix::same_line_right_col();
-    slider_parameter(SPARAM(SUPERSAW, PULSE_WIDTH), "##width", 0.f,
-                     BBXS_PULSE_WIDTH_MAX, "%.0f");
+    islider_parameter(SPARAM(SUPERSAW, PULSE_WIDTH), "##width", 0,
+                      BBXS_PULSE_WIDTH_MAX);
 
     ImGui::PopItemWidth();
 }
@@ -632,18 +567,12 @@ void instr_interface::draw_harmonics_gui() {
     imguix::same_line_right_col();
     ImGui::SetNextItemWidth(-FLT_MIN);
 
-    param_id pid = SPARAM(HARMONICS, UNISON);
-    int p_unison = control->get_param(pid);
     const bbxs_param_info_s *p_info = bbxs_synth_param_info(
         BBXS_SYNTH_HARMONICS, BBXS_HARMONICS_PARAM_UNISON);
     assert(p_info);
     const char **unison_names = p_info->enum_values;
-    if (ImGui::Combo("##unison", &p_unison, unison_names, BBXS_UNISON_COUNT)) {
-        control->param_gesture_begin(pid);
-        control->param_change(pid, (double)p_unison);
-        control->param_gesture_end(pid);
-    }
-    param_item_controls(pid);
+    combo_parameter(SPARAM(HARMONICS, UNISON), "##unison", nullptr,
+                    unison_names, BBXS_UNISON_COUNT);
 }
 
 void instr_interface::draw_picked_string_gui() {
@@ -661,8 +590,8 @@ void instr_interface::draw_picked_string_gui() {
 
     imguix::same_line_right_col();
     ImGui::SetNextItemWidth(-FLT_MIN);
-    slider_parameter(SPARAM(PICKED_STRING, SUSTAIN), "##sus", 0.f,
-                     BBXS_PICKED_STRING_SUSTAIN_MAX, "%.0f");
+    islider_parameter(SPARAM(PICKED_STRING, SUSTAIN), "##sus", 0,
+                      BBXS_PICKED_STRING_SUSTAIN_MAX);
 
     ImGui::AlignTextToFramePadding();
     ImGui::Text("Unison");
@@ -670,18 +599,12 @@ void instr_interface::draw_picked_string_gui() {
     imguix::same_line_right_col();
     ImGui::SetNextItemWidth(-FLT_MIN);
 
-    param_id pid = SPARAM(PICKED_STRING, UNISON);
-    int p_unison = control->get_param(pid);
     const bbxs_param_info_s *p_info = bbxs_synth_param_info(
         BBXS_SYNTH_PICKED_STRING, BBXS_PICKED_STRING_PARAM_UNISON);
     assert(p_info);
     const char **unison_names = p_info->enum_values;
-    if (ImGui::Combo("##unison", &p_unison, unison_names, BBXS_UNISON_COUNT)) {
-        control->param_gesture_begin(pid);
-        control->param_change(pid, (double)p_unison);
-        control->param_gesture_end(pid);
-    }
-    param_item_controls(pid);
+    combo_parameter(SPARAM(PICKED_STRING, UNISON), "##unison", nullptr,
+                    unison_names, BBXS_UNISON_COUNT);
 }
 
 void instr_interface::draw_spectrum_gui() {
@@ -766,19 +689,12 @@ void instr_interface::draw_custom_chip_gui2() {
     imguix::same_line_right_col();
     ImGui::SetNextItemWidth(-FLT_MIN);
 
-    param_id unison_pid = SPARAM(CUSTOM_CHIP, UNISON);
-    int p_unison = control->get_param(unison_pid);
     const bbxs_param_info_s *p_info = bbxs_synth_param_info(
         BBXS_SYNTH_CUSTOM_CHIP, BBXS_CUSTOM_CHIP_PARAM_UNISON);
     assert(p_info);
     const char **unison_names = p_info->enum_values;
-    if (ImGui::Combo("##unison", &p_unison, unison_names, BBXS_UNISON_COUNT)) {
-        control->param_gesture_begin(unison_pid);
-        control->param_change(unison_pid, (double)p_unison);
-        control->param_gesture_end(unison_pid);
-    }
-
-    param_item_controls(unison_pid);
+    combo_parameter(SPARAM(CUSTOM_CHIP, UNISON), "##unison", nullptr,
+                    unison_names, BBXS_UNISON_COUNT);
 }
 
 void instr_interface::apply_custom_chip_preset(int preset, int8_t *wave) {
