@@ -563,4 +563,77 @@ void instr_interface::draw_effect_editor() {
 
 void instr_interface::draw_modulation_pad() {
     imguix::centered_text("Modulation");
+
+    ImDrawList *draw_list = ImGui::GetWindowDrawList();
+    float slider_label_y = ImGui::GetCursorScreenPos().y;
+
+    // make space for the X and Y labels of the vertical sliders
+    ImGui::NewLine();
+
+    ImGuiStyle &style = ImGui::GetStyle();
+
+    float pad_height = ImGui::GetTextLineHeight() * 10.f;
+    float slider_width = (ImGui::GetContentRegionAvail().x - pad_height) / 2.f -
+                         style.ItemSpacing.x;
+
+    // x slider
+    float label_x;
+    label_x = ImGui::GetCursorScreenPos().x +
+              (slider_width - ImGui::CalcTextSize("X").x) / 2.f;
+    draw_list->AddText(ImVec2(label_x, slider_label_y),
+                       ImGui::GetColorU32(ImGuiCol_Text), "X");
+    vert_slider_parameter(GSPARAM(MOD_X), "##X",
+                          ImVec2(slider_width, pad_height), 0.f, 1.f);
+    ImGui::SameLine();
+
+    // y slider
+    label_x = ImGui::GetCursorScreenPos().x +
+              (slider_width - ImGui::CalcTextSize("Y").x) / 2.f;
+    draw_list->AddText(ImVec2(label_x, slider_label_y),
+                       ImGui::GetColorU32(ImGuiCol_Text), "Y");
+    vert_slider_parameter(GSPARAM(MOD_Y), "##Y",
+                          ImVec2(slider_width, pad_height), 0.f, 1.f);
+
+    // the pad
+    ImGui::SameLine();
+    ImVec2 pad_size = ImVec2(pad_height, pad_height);
+
+    // ImGui::SetCursorPosX((ImGui::GetContentRegionAvail().x - padWidth) / 2.f
+    // + ImGui::GetStyle().WindowPadding.x);
+    ImVec2 pad_tl = ImGui::GetCursorScreenPos();
+    ImVec2 pad_br = ImVec2(pad_tl.x + pad_size.x, pad_tl.y + pad_size.y);
+    ImGui::InvisibleButton("modpad", pad_size);
+
+    // pad controls
+    if (ImGui::IsItemActivated()) {
+        control->param_gesture_begin(GSPARAM(MOD_X));
+        control->param_gesture_begin(GSPARAM(MOD_Y));
+    }
+
+    if (ImGui::IsItemActive()) {
+        ImVec2 mouse_pos = ImGui::GetMousePos();
+        float new_x = util::clamp((mouse_pos.x - pad_tl.x) / pad_size.x);
+        float new_y = util::clamp((pad_br.y - mouse_pos.y) / pad_size.y);
+
+        control->param_change(GSPARAM(MOD_X), (double)new_x);
+        control->param_change(GSPARAM(MOD_Y), (double)new_y);
+    }
+
+    if (ImGui::IsItemDeactivated()) {
+        control->param_gesture_end(GSPARAM(MOD_X));
+        control->param_gesture_end(GSPARAM(MOD_Y));
+    }
+
+    // draw pad label
+    label_x = pad_tl.x + (pad_size.x - ImGui::CalcTextSize("Pad").x) / 2.f;
+    draw_list->AddText(ImVec2(label_x, slider_label_y),
+                       ImGui::GetColorU32(ImGuiCol_Text), "Pad");
+
+    // draw pad graphics
+    draw_list->AddRectFilled(pad_tl, pad_br,
+                             ImGui::GetColorU32(ImGuiCol_FrameBg));
+    draw_list->AddCircleFilled(
+        ImVec2(control->get_param(GSPARAM(MOD_X)) * pad_size.x + pad_tl.x,
+               pad_br.y - control->get_param(GSPARAM(MOD_Y)) * pad_size.y),
+        4.f, ImGui::GetColorU32(ImGuiCol_ButtonHovered));
 }
