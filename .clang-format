@@ -9,3 +9,4 @@ IncludeCategories:
   - Regex: '^".*"'
     Priority: 2
 IndentPPDirectives: AfterHash
+BreakAfterAttributes: Leave
