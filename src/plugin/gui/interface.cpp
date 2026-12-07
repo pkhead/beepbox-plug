@@ -187,7 +187,7 @@ bool interface::checkbox_parameter(bbxplug::param_id pid, const char *id,
                                    bool *new_value) {
     bool changed = false;
     bool v = control->get_param(pid) != 0.0;
-    if (ImGui::Checkbox("##FastTwoNote", &v)) {
+    if (ImGui::Checkbox(id, &v)) {
         changed = true;
         control->param_gesture_begin(pid);
         control->param_change(pid, v ? 1.0 : 0.0);
