@@ -188,14 +188,15 @@ bool instr_device::get_param(param_id id, double *value,
 void instr_device::handle_param_value_event(
     const clap_event_param_value_t &ev,
     const clap_output_events_t *out_events) {
-    // if the vibrato preset parameter change, also update the custom vibrato
-    // parameters according to the new preset.
-    if (ev.param_id == BBXPLUG_GSYNPARAM(VIBRATO_PRESET)) [[unlikely]] {
+    switch (ev.param_id) {
+    // if the vibrato preset parameter change, also update the custom
+    // vibrato parameters according to the new preset.
+    [[unlikely]] case BBXPLUG_GSYNPARAM(VIBRATO_PRESET): {
         double value;
         if (!(get_param(ev.param_id, &value, ev.cookie) && value != ev.value))
-            goto normal_path;
+            break;
 
-        if ((int)ev.value == BBXS_VIBRATO_PRESET_CUSTOM) goto normal_path;
+        if ((int)ev.value == BBXS_VIBRATO_PRESET_CUSTOM) break;
 
         // begin parameter gestures if this parameter was just touched
         if (is_vibrato_preset_touched && !sent_vibrato_param_gestures) {
@@ -251,9 +252,64 @@ void instr_device::handle_param_value_event(
         UPDATE_PARAM(VIBRATO_TYPE)
 
 #undef UPDATE_PARAM
+        break;
     }
 
-normal_path:
+    // if modifying a custom vibrato parameter, force the "preset" parameter to
+    // be set to custom
+    [[unlikely]] case BBXPLUG_GSYNPARAM(VIBRATO_DEPTH):
+    [[unlikely]] case BBXPLUG_GSYNPARAM(VIBRATO_SPEED):
+    [[unlikely]] case BBXPLUG_GSYNPARAM(VIBRATO_DELAY):
+    [[unlikely]] case BBXPLUG_GSYNPARAM(VIBRATO_TYPE):
+        double cur_preset;
+        if (!get_param(BBXPLUG_GSYNPARAM(VIBRATO_PRESET), &cur_preset, nullptr))
+            break;
+
+        if ((int)cur_preset == BBXS_VIBRATO_PRESET_CUSTOM) break;
+
+        // begin parameter gesture if touch began
+        if (is_vibrato_param_touched && !sent_vibrato_preset_gesture) {
+            sent_vibrato_preset_gesture = true;
+
+            clap_event_param_gesture_t gesture = {
+                .header =
+                    {
+                        .size = sizeof(gesture),
+                        .time = ev.header.time,
+                        .space_id = CLAP_CORE_EVENT_SPACE_ID,
+                        .type = CLAP_EVENT_PARAM_GESTURE_BEGIN,
+                        .flags = ev.header.flags,
+                    },
+                .param_id = BBXPLUG_GSYNPARAM(VIBRATO_PRESET),
+            };
+            out_events->try_push(out_events, &gesture.header);
+        }
+
+        // update preset parameter
+        clap_event_param_value_t update_ev = {
+            .header =
+                {
+                    .size = sizeof(update_ev),
+                    .time = ev.header.time,
+                    .space_id = CLAP_CORE_EVENT_SPACE_ID,
+                    .type = CLAP_EVENT_PARAM_VALUE,
+                    .flags = ev.header.flags,
+                },
+            .param_id = BBXPLUG_GSYNPARAM(VIBRATO_PRESET),
+            .note_id = ev.note_id,
+            .port_index = ev.port_index,
+            .channel = ev.channel,
+            .key = ev.key,
+            .value = (double)BBXS_VIBRATO_PRESET_CUSTOM,
+        };
+
+        set_param(update_ev.param_id, update_ev.value, nullptr);
+        out_events->try_push(out_events, &update_ev.header);
+        dispatch_event(
+            {.type = EVENT_TYPE_PARAM_CHANGE, .param_id = update_ev.param_id});
+        break;
+    }
+
     set_param(ev.param_id, ev.value, ev.cookie);
     dispatch_event({.type = EVENT_TYPE_PARAM_CHANGE, .param_id = ev.param_id});
 }
@@ -261,16 +317,26 @@ normal_path:
 void instr_device::handle_gesture_begin(
     const clap_event_param_gesture_t &ev,
     const clap_output_events_t *out_events) {
-    if (ev.param_id == BBXPLUG_GSYNPARAM(VIBRATO_TYPE)) [[unlikely]] {
+    switch (ev.param_id) {
+    [[unlikely]] case BBXPLUG_GSYNPARAM(VIBRATO_PRESET):
         is_vibrato_preset_touched = true;
+        break;
+
+    [[unlikely]] case BBXPLUG_GSYNPARAM(VIBRATO_DEPTH):
+    [[unlikely]] case BBXPLUG_GSYNPARAM(VIBRATO_SPEED):
+    [[unlikely]] case BBXPLUG_GSYNPARAM(VIBRATO_DELAY):
+    [[unlikely]] case BBXPLUG_GSYNPARAM(VIBRATO_TYPE):
+        is_vibrato_param_touched = true;
+        break;
     }
 }
 
 void instr_device::handle_gesture_end(const clap_event_param_gesture_t &ev,
                                       const clap_output_events_t *out_events) {
+    switch (ev.param_id) {
     // if the "vibrato type" parameter was let go, dispatch gesture end events
     // for each custom vibrato parameter.
-    if (ev.param_id == BBXPLUG_GSYNPARAM(VIBRATO_TYPE)) [[unlikely]] {
+    [[unlikely]] case BBXPLUG_GSYNPARAM(VIBRATO_PRESET):
         if (sent_vibrato_param_gestures) {
             clap_event_param_gesture_t gesture = {
                 .header =
@@ -295,6 +361,32 @@ void instr_device::handle_gesture_end(const clap_event_param_gesture_t &ev,
 
         is_vibrato_preset_touched = false;
         sent_vibrato_param_gestures = false;
+        break;
+
+    // if a custom vibrato parameter was let go, dispatch gesture end event for
+    // the vibrato preset parameter
+    [[unlikely]] case BBXPLUG_GSYNPARAM(VIBRATO_DEPTH):
+    [[unlikely]] case BBXPLUG_GSYNPARAM(VIBRATO_SPEED):
+    [[unlikely]] case BBXPLUG_GSYNPARAM(VIBRATO_DELAY):
+    [[unlikely]] case BBXPLUG_GSYNPARAM(VIBRATO_TYPE):
+        if (sent_vibrato_preset_gesture) {
+            clap_event_param_gesture_t gesture = {
+                .header =
+                    {
+                        .size = sizeof(gesture),
+                        .time = ev.header.time,
+                        .space_id = CLAP_CORE_EVENT_SPACE_ID,
+                        .type = CLAP_EVENT_PARAM_GESTURE_END,
+                        .flags = ev.header.flags,
+                    },
+                .param_id = BBXPLUG_GSYNPARAM(VIBRATO_PRESET),
+            };
+            out_events->try_push(out_events, &gesture.header);
+        }
+
+        is_vibrato_param_touched = false;
+        sent_vibrato_preset_gesture = false;
+        break;
     }
 }
 
@@ -327,8 +419,7 @@ bool instr_device::commit_type_switch(bool request_gui_resync) {
 
         // dispatch restart to gui, which will result in the gui rescanning all
         // the parameters
-        if (request_gui_resync)
-            dispatch_event({.type = EVENT_TYPE_RESTART});
+        if (request_gui_resync) dispatch_event({.type = EVENT_TYPE_RESTART});
 
         frames_until_next_tick = 0;
     }

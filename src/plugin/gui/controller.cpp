@@ -89,18 +89,20 @@ void controller::param_gesture_begin(param_id id) {
     });
 }
 
-void controller::param_change(param_id id, double new_value) {
+void controller::param_change(param_id id, double new_value, bool plugin_sync) {
     auto it = params.find(id);
     if (it == params.end()) {
         BBXPLUG_LOG_ERROR("controller::param_change: invalid id %u", id);
         return;
     }
-
-    enqueue_out_event({
-        .type = EVENT_TYPE_PARAM_CHANGE,
-        .param_value = {.param_id = id, .value = new_value},
-    });
     it->second = new_value;
+
+    if (plugin_sync) [[likely]] {
+        enqueue_out_event({
+            .type = EVENT_TYPE_PARAM_CHANGE,
+            .param_value = {.param_id = id, .value = new_value},
+        });
+    }
 }
 
 void controller::param_gesture_end(param_id id) {

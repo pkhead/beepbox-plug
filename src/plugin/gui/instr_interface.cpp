@@ -139,7 +139,9 @@ void instr_interface::draw_tab_instrument() {
     ImGui::AlignTextToFramePadding();
     ImGui::Text("Panning");
     ImGui::SameLine();
-    if (imguix::small_arrow_button("PanningArrowButton", ImGuiDir_Down))
+    if (imguix::small_arrow_button("PanningArrowButton",
+                                   instr_tab.show_pan_delay ? ImGuiDir_Up
+                                                            : ImGuiDir_Down))
         instr_tab.show_pan_delay = !instr_tab.show_pan_delay;
 
     imguix::same_line_right_col();
@@ -471,15 +473,21 @@ void instr_interface::draw_effect_editor() {
 
         ImGui::AlignTextToFramePadding();
         ImGui::Text("Vibrato");
+        ImGui::SameLine();
+        if (imguix::small_arrow_button(
+                "VibratoArrowButton",
+                instr_tab.show_vibrato_params ? ImGuiDir_Up : ImGuiDir_Down))
+            instr_tab.show_vibrato_params = !instr_tab.show_vibrato_params;
+
         imguix::same_line_right_col();
         ImGui::SetNextItemWidth(-FLT_MIN);
-
-        int vibrato_preset;
-        combo_parameter(GSPARAM(VIBRATO_PRESET), "##VibratoPreset",
-                        &vibrato_preset, vibrato_presets, 6);
+        combo_parameter(GSPARAM(VIBRATO_PRESET), "##VibratoPreset", nullptr,
+                        vibrato_presets, 6);
 
         // show custom vibrato
-        if (vibrato_preset == BBXS_VIBRATO_PRESET_CUSTOM) {
+        if (instr_tab.show_vibrato_params) {
+            bool changed = false;
+
             // vibrato depth
             ImGui::AlignTextToFramePadding();
             ImGui::Bullet();
@@ -487,8 +495,8 @@ void instr_interface::draw_effect_editor() {
 
             imguix::same_line_right_col();
             ImGui::SetNextItemWidth(-FLT_MIN);
-            slider_parameter(GSPARAM(VIBRATO_DEPTH), "##VibratoDepth", 0.f, 2.f,
-                             "%.2f");
+            changed |= slider_parameter(GSPARAM(VIBRATO_DEPTH),
+                                        "##VibratoDepth", 0.f, 2.f, "%.2f");
 
             // vibrato speed
             ImGui::AlignTextToFramePadding();
@@ -497,8 +505,8 @@ void instr_interface::draw_effect_editor() {
 
             imguix::same_line_right_col();
             ImGui::SetNextItemWidth(-FLT_MIN);
-            slider_parameter(GSPARAM(VIBRATO_SPEED), "##VibratoSpeed", 0.f, 3.f,
-                             "×%.1f");
+            changed |= slider_parameter(GSPARAM(VIBRATO_SPEED),
+                                        "##VibratoSpeed", 0.f, 3.f, "×%.1f");
 
             // vibrato delay
             ImGui::AlignTextToFramePadding();
@@ -507,15 +515,23 @@ void instr_interface::draw_effect_editor() {
 
             imguix::same_line_right_col();
             ImGui::SetNextItemWidth(-FLT_MIN);
-            islider_parameter(GSPARAM(VIBRATO_DELAY), "##VibratoDelay", 0, 50);
+            changed |= islider_parameter(GSPARAM(VIBRATO_DELAY),
+                                         "##VibratoDelay", 0, 50);
 
             // vibrato type
             ImGui::AlignTextToFramePadding();
             ImGui::Bullet();
             ImGui::Text("Type");
 
-            combo_parameter(GSPARAM(VIBRATO_TYPE), "##VibratoType", nullptr,
-                            "normal\0shaky\0");
+            changed |= combo_parameter(GSPARAM(VIBRATO_TYPE), "##VibratoType",
+                                       nullptr, "normal\0shaky\0");
+
+            if (changed) {
+                // set preset to custom, but don't notify plugin. the plugin
+                // will handle the change itself.
+                control->param_change(GSPARAM(VIBRATO_PRESET),
+                                      BBXS_VIBRATO_PRESET_CUSTOM, false);
+            }
         }
     }
 

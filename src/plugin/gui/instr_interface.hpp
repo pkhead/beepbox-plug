@@ -26,6 +26,7 @@ class instr_interface : public interface {
         widgets::spectrum_editor spectrum_editor;
 
         bool show_pan_delay = false;
+        bool show_vibrato_params = false;
     } instr_tab = {};
 
     void draw_tab_instrument();

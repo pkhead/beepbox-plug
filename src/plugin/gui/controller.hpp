@@ -83,7 +83,7 @@ class controller : public log_source {
     }
 
     void param_gesture_begin(param_id id);
-    void param_change(param_id id, double new_value);
+    void param_change(param_id id, double new_value, bool plugin_sync = true);
     void param_gesture_end(param_id id);
 
     inline int get_envelope_count() const { return (int)envelopes.size(); }

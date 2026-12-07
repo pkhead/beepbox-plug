@@ -171,8 +171,15 @@ class instr_device : public device {
     std::atomic_bool load_new_state_on_process = false;
 
     bool load_new_state_on_restart = false;
+
+    // for when the user is updating the vibrato preset parameter
     bool is_vibrato_preset_touched = false;
     bool sent_vibrato_param_gestures = false;
+
+    // for when the user has updated a custom vibrato slider while a preset is
+    // selected
+    bool is_vibrato_param_touched = false;
+    bool sent_vibrato_preset_gesture = false;
 
     static bool param_cookie_set(const param_cookie *cookie, param_id id,
                                  double value);
