@@ -17,6 +17,7 @@ add_library(${PROJECT_NAME} STATIC
     gui/imguix.cpp
     gui/interface.cpp
     gui/instr_interface.cpp
+    gui/instr_interface_synths.cpp
     gui/widgets/filter_editor.cpp
     gui/widgets/fade_editor.cpp
     gui/widgets/harmonics_editor.cpp

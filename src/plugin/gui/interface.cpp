@@ -10,11 +10,7 @@
 #include "imguix.hpp"
 #include "window.hpp"
 
-#define CPARAM(MODULE, NAME) BBXPLUG_CTLPARAM(MODULE, NAME)
-#define PARAM(MODULE, NAME) param_global_id(bbxplug::MODULE_##MODULE, NAME)
-#define FXPARAM(EFFECT, NAME) BBXPLUG_FXPARAM(EFFECT, NAME)
-#define IS_EFFECT_ENABLED(NAME)                                                \
-    (control->get_param(CPARAM(EFFECT, ENABLE_##NAME)) != 0)
+#include "param_macros.hpp"
 
 using namespace bbxplug::gui;
 
