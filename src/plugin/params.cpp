@@ -55,7 +55,7 @@ const bbxs_param_info_s
     }};
 
 const bbxs_param_info_s
-    bbxplug::tempo_control_param_info[TEMPO_CONTROL_PARAM__COUNT] = {
+    bbxplug::song_info_control_param_info[SONG_INFO_CONTROL_PARAM__COUNT] = {
         {
             .type = BBXS_PARAM_UINT8,
             .flags = BBXS_PARAM_FLAG_NO_AUTOMATION,
@@ -84,7 +84,6 @@ const bbxs_param_info_s
         },
         {
             .type = BBXS_PARAM_DOUBLE,
-            .flags = BBXS_PARAM_FLAG_NO_AUTOMATION,
             .name = "Tempo Multiplier",
             .group = "Control",
             .id = {'c', 't', 'T', 'm', 'p', 'M', 'u', 'l'},

@@ -523,15 +523,15 @@ void instr_device::init_params() {
         param_cookie::TYPE_FLOAT64,
         &gain,
     });
-    CTL_PARAM(TEMPO, tempo, USE_SONG_TEMPO, {
+    CTL_PARAM(SONG_INFO, song_info, USE_SONG_TEMPO, {
         param_cookie::TYPE_BOOL,
         &use_song_tempo,
     });
-    CTL_PARAM(TEMPO, tempo, TEMPO, {
+    CTL_PARAM(SONG_INFO, song_info, TEMPO, {
         param_cookie::TYPE_FLOAT64,
         &custom_tempo,
     });
-    CTL_PARAM(TEMPO, tempo, MULTIPLIER, {
+    CTL_PARAM(SONG_INFO, song_info, MULTIPLIER, {
         param_cookie::TYPE_FLOAT64,
         &tempo_multiplier,
     });
@@ -678,6 +678,10 @@ bool instr_device::param_cookie_set(const param_cookie *cookie, param_id id,
         *((double *)cookie->userdata) = value;
         return true;
 
+    case param_cookie::TYPE_INT:
+        *((int *)cookie->userdata) = (int)value;
+        return true;
+
     case param_cookie::TYPE_BOOL:
         *((bool *)cookie->userdata) = value >= 0.5;
         return true;
@@ -719,6 +723,10 @@ bool instr_device::param_cookie_get(const param_cookie *cookie, param_id id,
     switch (cookie->type) {
     case param_cookie::TYPE_FLOAT64:
         *value = *((double *)cookie->userdata);
+        return true;
+
+    case param_cookie::TYPE_INT:
+        *value = (double)*((int *)cookie->userdata);
         return true;
 
     case param_cookie::TYPE_BOOL:

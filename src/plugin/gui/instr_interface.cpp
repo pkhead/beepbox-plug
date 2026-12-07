@@ -653,14 +653,14 @@ void instr_interface::draw_control_panel() {
     ImGui::AlignTextToFramePadding();
     ImGui::Text("Song Tempo");
     imguix::same_line_right_col();
-    checkbox_parameter(CPARAM(TEMPO, USE_SONG_TEMPO), "##useTempo", &use_song_tempo);
+    checkbox_parameter(CPARAM(SONG_INFO, USE_SONG_TEMPO), "##useTempo", &use_song_tempo);
 
     ImGui::AlignTextToFramePadding();
     ImGui::Text("Tempo");
     imguix::same_line_right_col();
 
     if (!use_song_tempo) {
-        islider_parameter(CPARAM(TEMPO, TEMPO), "##tempo", 30.0, 500.0);
+        islider_parameter(CPARAM(SONG_INFO, TEMPO), "##tempo", 30.0, 500.0);
     } else {
         int song_tempo = (int)control->get_song_tempo();
         ImGui::BeginDisabled();
@@ -671,7 +671,7 @@ void instr_interface::draw_control_panel() {
     ImGui::AlignTextToFramePadding();
     ImGui::Text("Tempo Mult.");
     imguix::same_line_right_col();
-    slider_parameter(CPARAM(TEMPO, MULTIPLIER), "##tempomult", 0.0, 10.0, "×%.1f");
-    
+    slider_parameter(CPARAM(SONG_INFO, MULTIPLIER), "##tempomult", 0.0, 10.0, "×%.1f");
+
     ImGui::PopItemWidth();
 }

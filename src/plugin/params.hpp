@@ -13,8 +13,8 @@ enum param_module {
     MODULE_SYNTH_CONTROL,
     // Gain control
     MODULE_GENERAL_CONTROL,
-    // Tempo control for synth and echo effect
-    MODULE_TEMPO_CONTROL,
+    // Tempo and base key control for synth and echo effect
+    MODULE_SONG_INFO_CONTROL,
     // Effect controls
     MODULE_EFFECT_CONTROL,
 
@@ -47,12 +47,12 @@ enum general_control_module_param {
     GENERAL_CONTROL_PARAM__COUNT,
 };
 
-enum tempo_control_module_param {
-    TEMPO_CONTROL_PARAM_USE_SONG_TEMPO,
-    TEMPO_CONTROL_PARAM_TEMPO,
-    TEMPO_CONTROL_PARAM_MULTIPLIER,
+enum song_info_control_module_param {
+    SONG_INFO_CONTROL_PARAM_USE_SONG_TEMPO,
+    SONG_INFO_CONTROL_PARAM_TEMPO,
+    SONG_INFO_CONTROL_PARAM_MULTIPLIER,
 
-    TEMPO_CONTROL_PARAM__COUNT,
+    SONG_INFO_CONTROL_PARAM__COUNT,
 };
 
 enum effect_control_module_param {
@@ -113,7 +113,7 @@ extern const bbxs_param_info_s
 extern const bbxs_param_info_s
     general_control_param_info[GENERAL_CONTROL_PARAM__COUNT];
 extern const bbxs_param_info_s
-    tempo_control_param_info[TEMPO_CONTROL_PARAM__COUNT];
+    song_info_control_param_info[SONG_INFO_CONTROL_PARAM__COUNT];
 extern const bbxs_param_info_s
     effect_control_param_info[EFFECT_CONTROL_PARAM__COUNT];
 extern const bbxs_param_info_s unused_param_info;
