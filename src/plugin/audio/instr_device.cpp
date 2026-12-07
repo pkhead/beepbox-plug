@@ -48,7 +48,7 @@ bool instr_device::init(bbxs_synth_type_e p_type, bool enable_switching) {
     synth = bbxs_synth_new(bbxs_ctx, type);
     if (!synth) return false;
 
-    for (int i = 0; i < sizeof(EFFECTS)/sizeof(*EFFECTS); ++i) {
+    for (int i = 0; i < sizeof(EFFECTS) / sizeof(*EFFECTS); ++i) {
         effect_modules[i] = bbxs_effect_new(bbxs_ctx, EFFECTS[i]);
         if (!effect_modules[i]) return false;
     }
@@ -86,7 +86,7 @@ bool instr_device::activate(double sample_rate, uint32_t max_frames_count) {
         load_new_state_on_process.store(false, std::memory_order_seq_cst);
         apply_state(new_state_load);
         free_state_load_allocations();
-    } else if (!commit_type_switch())
+    } else if (!commit_type_switch(true))
         return false;
 
     this->sample_rate = sample_rate;
@@ -300,12 +300,10 @@ void instr_device::handle_gesture_end(const clap_event_param_gesture_t &ev,
 
 void instr_device::set_effect_active(bbxs_effect_type_e effect, bool value) {}
 
-bool instr_device::commit_type_switch() {
+bool instr_device::commit_type_switch(bool request_gui_resync) {
     // load new instrument type when requested
     if (new_type_index != type_index && synth) {
         bbxs_synth_type_e new_type = synth_type_values[new_type_index];
-        assert(new_type != -1);
-        if (new_type == -1) return false;
 
         type_index = new_type_index;
         type = new_type;
@@ -326,11 +324,11 @@ bool instr_device::commit_type_switch() {
             BBXPLUG_LOG_WARN("commit_type_switch: host does not support "
                              "parameter rescanning");
         }
+
         // dispatch restart to gui, which will result in the gui rescanning all
         // the parameters
-        dispatch_event({
-            .type = EVENT_TYPE_RESTART
-        });
+        if (request_gui_resync)
+            dispatch_event({.type = EVENT_TYPE_RESTART});
 
         frames_until_next_tick = 0;
     }

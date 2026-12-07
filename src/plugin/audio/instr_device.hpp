@@ -212,7 +212,7 @@ class instr_device : public device {
                                    int16_t key);
     static void bbxs_voice_end_cb(bbxs_synth_s *inst, bbxs_voice_id id);
 
-    bool commit_type_switch();
+    bool commit_type_switch(bool request_gui_resync);
     bool apply_state(state_load_payload *state);
     void free_state_load_allocations();
     /// update custom vibrato parameters with the values of this preset. the

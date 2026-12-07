@@ -11,6 +11,8 @@ src/cbeepsynth/TODO.txt
   logging system? it's not like it logs out anything useful anyway, aside from
   allocation errors that should never happen.
 - test through ASan and UBSan
+- for unified plugins (BeepBox and BeepBox FX), allocate effects dynamically.
+  use request_callback and allocate the effect in aforementioned callback.
 
 - planned plugin list:
   - BeepBox

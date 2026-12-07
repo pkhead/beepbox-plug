@@ -363,7 +363,7 @@ bool instr_device::apply_state(state_load_payload *state) {
         goto error;
     _break:;
 
-        commit_type_switch();
+        commit_type_switch(false);
     }
 
     // load parameters
@@ -436,7 +436,9 @@ bool instr_device::apply_state(state_load_payload *state) {
         return_value = false;
     }
     state->free.store(true, std::memory_order_relaxed);
-    // TODO: sync GUI here
+    dispatch_event({
+        .type = EVENT_TYPE_RESTART,
+    });
     return return_value;
 }
 
