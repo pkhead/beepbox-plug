@@ -31,6 +31,10 @@ class interface : public log_source {
     bool islider_parameter(bbxplug::param_id param_id, const char *id,
                            int v_min, int v_max, const char *fmt = "%i",
                            bool normalized = false);
+    bool vert_slider_parameter(bbxplug::param_id param_id, const char *id,
+                               ImVec2 size, float v_min, float v_max,
+                               const char *fmt = "%.3f",
+                               bool normalized = false);
 
     bool checkbox_parameter(bbxplug::param_id param_id, const char *id,
                             bool *new_value);

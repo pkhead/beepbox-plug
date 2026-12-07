@@ -8,9 +8,9 @@
 #include "../params.hpp"
 #include "controller.hpp"
 #include "imguix.hpp"
+#include "param_macros.hpp"
 #include "window.hpp"
 
-#include "param_macros.hpp"
 
 using namespace bbxplug::gui;
 
@@ -145,21 +145,8 @@ static inline bool t_slider_parameter(controller *control,
 bool interface::slider_parameter(bbxplug::param_id param_id, const char *id,
                                  float v_min, float v_max, const char *fmt,
                                  bool normalized) {
-    bool changed;
-
-    // if format is "%.0f", use an int slider instead of a float. this is
-    // because ImGui will sometimes display -0 instead of 0 which is
-    // undesirable.
-    if (!std::strcmp(fmt, "%.0f")) {
-        int iv_min = (int)ceil(v_min);
-        int iv_max = (int)floor(v_max);
-        changed = t_slider_parameter<int>(control, param_id, id, iv_min, iv_max,
-                                          "%i", normalized);
-    } else {
-        changed = t_slider_parameter<float>(control, param_id, id, v_min, v_max,
-                                            fmt, normalized);
-    }
-
+    bool changed = t_slider_parameter<float>(control, param_id, id, v_min,
+                                             v_max, fmt, normalized);
     param_item_controls(param_id);
     return changed;
 }
@@ -170,6 +157,30 @@ bool interface::islider_parameter(bbxplug::param_id param_id, const char *id,
     bool changed = t_slider_parameter<int>(control, param_id, id, v_min, v_max,
                                            fmt, normalized);
     param_item_controls(param_id);
+    return changed;
+}
+
+bool interface::vert_slider_parameter(bbxplug::param_id param_id,
+                                      const char *id, ImVec2 size, float v_min,
+                                      float v_max, const char *fmt,
+                                      bool normalized) {
+    double v = control->get_param(param_id);
+    float floatv = (float)v;
+    if (normalized) {
+        floatv = (float)(v_max - v_min) * floatv + v_min;
+    }
+
+    bool changed = ImGui::VSliderFloat(id, size, &floatv, v_min, v_max, fmt);
+
+    if (ImGui::IsItemActivated()) control->param_gesture_begin(param_id);
+
+    if (changed) {
+        if (normalized) floatv = (floatv - v_min) / (v_max - v_min);
+        control->param_change(param_id, (double)floatv);
+    }
+
+    if (ImGui::IsItemDeactivated()) control->param_gesture_end(param_id);
+
     return changed;
 }
 
