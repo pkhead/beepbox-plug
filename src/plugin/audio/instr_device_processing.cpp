@@ -44,10 +44,10 @@ clap_process_status instr_device::run(float **output, uint32_t frame_count,
 
     linear_gain = pow(10.0, gain / 10.0);
     double active_bpm;
-    if (tempo_use_override) {
-        active_bpm = tempo_override;
+    if (use_song_tempo) {
+        active_bpm = get_song_tempo();
     } else {
-        active_bpm = bpm;
+        active_bpm = custom_tempo;
     }
 
     active_bpm *= tempo_multiplier;
@@ -275,11 +275,7 @@ void instr_device::process_event(const clap_event_header_t *hdr,
 }
 
 void instr_device::process_transport(const clap_event_transport_t *ev) {
-    if (ev->flags & CLAP_TRANSPORT_HAS_TEMPO) {
-        bpm = ev->tempo;
-    } else {
-        bpm = 150.0;
-    }
+    device::process_transport(ev);
 
     bool is_playing = (ev->flags & CLAP_TRANSPORT_IS_PLAYING) != 0;
 
@@ -293,7 +289,8 @@ void instr_device::process_transport(const clap_event_transport_t *ev) {
                 (double)beats_int + (double)beats_frac / CLAP_BEATTIME_FACTOR;
         }
 
-        if (is_playing) bbxs_synth_begin_transport(synth, cur_beat, bpm);
+        if (is_playing)
+            bbxs_synth_begin_transport(synth, cur_beat, get_song_tempo());
     }
 
     this->is_playing = is_playing;

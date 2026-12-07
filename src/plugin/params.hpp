@@ -48,9 +48,9 @@ enum general_control_module_param {
 };
 
 enum tempo_control_module_param {
-    TEMPO_CONTROL_PARAM_USE_OVERRIDE,
+    TEMPO_CONTROL_PARAM_USE_SONG_TEMPO,
+    TEMPO_CONTROL_PARAM_TEMPO,
     TEMPO_CONTROL_PARAM_MULTIPLIER,
-    TEMPO_CONTROL_PARAM_OVERRIDE,
 
     TEMPO_CONTROL_PARAM__COUNT,
 };

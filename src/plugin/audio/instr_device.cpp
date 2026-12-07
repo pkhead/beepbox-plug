@@ -523,17 +523,17 @@ void instr_device::init_params() {
         param_cookie::TYPE_FLOAT64,
         &gain,
     });
+    CTL_PARAM(TEMPO, tempo, USE_SONG_TEMPO, {
+        param_cookie::TYPE_BOOL,
+        &use_song_tempo,
+    });
+    CTL_PARAM(TEMPO, tempo, TEMPO, {
+        param_cookie::TYPE_FLOAT64,
+        &custom_tempo,
+    });
     CTL_PARAM(TEMPO, tempo, MULTIPLIER, {
         param_cookie::TYPE_FLOAT64,
         &tempo_multiplier,
-    });
-    CTL_PARAM(TEMPO, tempo, USE_OVERRIDE, {
-        param_cookie::TYPE_BOOL,
-        &tempo_use_override,
-    });
-    CTL_PARAM(TEMPO, tempo, OVERRIDE, {
-        param_cookie::TYPE_FLOAT64,
-        &tempo_override,
     });
     // clang-format on
 

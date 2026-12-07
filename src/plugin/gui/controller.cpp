@@ -65,6 +65,10 @@ void controller::sync_plugin_state() {
     size_t exstate_sz = bbxs_synth_get_exstate(synth, nullptr);
     exstate.resize(exstate_sz);
     if (exstate_sz) bbxs_synth_get_exstate(synth, exstate.data());
+
+    // get song tempo
+    song_tempo = device->get_song_tempo();
+    did_song_tempo_change = false;
 }
 
 bool controller::enqueue_out_event(const event_data &event) {
@@ -180,6 +184,9 @@ bool controller::idle() {
             sent_exstate_payloads.erase(sent_exstate_payloads.begin() + i);
         }
     }
+
+    if (did_song_tempo_change.exchange(false, std::memory_order_acquire))
+        needs_redraw = true;
 
     return needs_redraw;
 }

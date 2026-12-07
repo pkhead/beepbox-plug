@@ -48,6 +48,7 @@ class instr_interface : public interface {
     void draw_envelope_editor();
     void draw_effect_editor();
     void draw_modulation_pad();
+    void draw_control_panel();
     void draw_eq_page(filter_group_id group);
 
     void get_envelope_targets(

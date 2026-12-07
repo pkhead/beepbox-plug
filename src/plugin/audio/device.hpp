@@ -13,10 +13,17 @@ namespace bbxplug::audio {
 class device : public log_source {
   public:
     enum type { TYPE_SYNTH, TYPE_EFFECT };
-    enum event_type { EVENT_TYPE_PARAM_CHANGE, EVENT_TYPE_RESTART };
+    enum event_type {
+        EVENT_TYPE_PARAM_CHANGE,
+        EVENT_TYPE_RESTART,
+        EVENT_TYPE_TEMPO_CHANGE,
+    };
     struct event_data {
         event_type type;
-        param_id param_id;
+        union {
+            param_id param_id;
+            double new_tempo;
+        };
     };
     typedef void (*event_callback)(const event_data &ev, void *userdata);
 
@@ -54,6 +61,8 @@ class device : public log_source {
     };
     virtual bool load_state(const clap_istream_t *stream) { return false; };
 
+    inline double get_song_tempo() const noexcept { return _song_tempo; }
+
     /// run this callback when an event from the plugin is triggered (e.g. host
     /// parameter change).
     inline void set_event_callback(event_callback cb, void *userdata) {
@@ -62,7 +71,7 @@ class device : public log_source {
     }
 
   protected:
-    virtual void process_transport(const clap_event_transport *transport) {};
+    virtual void process_transport(const clap_event_transport *transport);
     virtual clap_process_status run(float **output, uint32_t frame_count,
                                     uint32_t start_frame,
                                     const clap_output_events_t *out_events) = 0;
@@ -75,6 +84,7 @@ class device : public log_source {
   private:
     event_callback _event_cb{};
     void *_event_cb_userdata{};
+    double _song_tempo = 150.0;
 };
 
 } // namespace bbxplug::audio

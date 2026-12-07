@@ -80,3 +80,21 @@ void device::flush_params(const clap_input_events_t *in,
         process_event(ev_header, out);
     }
 }
+
+void device::process_transport(const clap_event_transport_t *ev) {
+    double old_song_tempo = _song_tempo;
+
+    if (ev->flags & CLAP_TRANSPORT_HAS_TEMPO) {
+        _song_tempo = ev->tempo;
+    } else {
+        _song_tempo = 150.0;
+    }
+
+    if (old_song_tempo != _song_tempo) {
+        old_song_tempo = _song_tempo;
+        dispatch_event({
+            .type = EVENT_TYPE_TEMPO_CHANGE,
+            .new_tempo = _song_tempo,
+        });
+    }
+}

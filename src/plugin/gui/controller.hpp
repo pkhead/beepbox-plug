@@ -116,6 +116,8 @@ class controller : public log_source {
     void *get_exstate(size_t *size);
     void invalidate_exstate();
 
+    inline double get_song_tempo() const noexcept { return song_tempo; }
+
     std::vector<bbxs_envelope_s> envelopes;
 
     // -- thread-safe stuff --
@@ -125,6 +127,10 @@ class controller : public log_source {
     /// dequeue output event. this function is thread-safe.
     inline bool dequeue_event(event_data *ev) {
         return out_events.dequeue(*ev);
+    }
+    inline void set_song_tempo(double value) {
+        song_tempo = value;
+        did_song_tempo_change.store(true, std::memory_order_release);
     }
     void mark_param_dirty(param_id id);
     // ------------------------
@@ -144,6 +150,8 @@ class controller : public log_source {
     bbxs_synth_type_e synth_type = (bbxs_synth_type_e)-1;
     std::unordered_map<param_id, double> params;
     std::vector<std::byte> exstate;
+    double song_tempo = 150.0;
+    std::atomic_bool did_song_tempo_change = false;
 
     concurrent_queue<event_data, 128> out_events;
     // when gui_to_plugin gets backed up, events get put into this list. this

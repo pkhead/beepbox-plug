@@ -239,6 +239,7 @@ void instr_interface::draw_tab_instrument() {
     draw_effect_editor();
     draw_envelope_editor();
     draw_modulation_pad();
+    draw_control_panel();
 }
 
 void instr_interface::draw_envelope_editor() {
@@ -636,4 +637,41 @@ void instr_interface::draw_modulation_pad() {
         ImVec2(control->get_param(GSPARAM(MOD_X)) * pad_size.x + pad_tl.x,
                pad_br.y - control->get_param(GSPARAM(MOD_Y)) * pad_size.y),
         4.f, ImGui::GetColorU32(ImGuiCol_ButtonHovered));
+}
+
+void instr_interface::draw_control_panel() {
+    imguix::centered_text("Plugin Control");
+
+    ImGui::PushItemWidth(-FLT_MIN);
+
+    ImGui::AlignTextToFramePadding();
+    ImGui::Text("Gain");
+    imguix::same_line_right_col();
+    slider_parameter(CPARAM(GENERAL, GAIN), "##gain", -10.f, 10.f, "%.3f dB");
+
+    bool use_song_tempo;
+    ImGui::AlignTextToFramePadding();
+    ImGui::Text("Song Tempo");
+    imguix::same_line_right_col();
+    checkbox_parameter(CPARAM(TEMPO, USE_SONG_TEMPO), "##useTempo", &use_song_tempo);
+
+    ImGui::AlignTextToFramePadding();
+    ImGui::Text("Tempo");
+    imguix::same_line_right_col();
+
+    if (!use_song_tempo) {
+        islider_parameter(CPARAM(TEMPO, TEMPO), "##tempo", 30.0, 500.0);
+    } else {
+        int song_tempo = (int)control->get_song_tempo();
+        ImGui::BeginDisabled();
+        ImGui::SliderInt("##tempo", &song_tempo, 30.0, 500.0);
+        ImGui::EndDisabled();
+    }
+
+    ImGui::AlignTextToFramePadding();
+    ImGui::Text("Tempo Mult.");
+    imguix::same_line_right_col();
+    slider_parameter(CPARAM(TEMPO, MULTIPLIER), "##tempomult", 0.0, 10.0, "×%.1f");
+    
+    ImGui::PopItemWidth();
 }

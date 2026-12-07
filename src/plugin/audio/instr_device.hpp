@@ -142,14 +142,13 @@ class instr_device : public device {
     float *process_block_alloc = nullptr;
 
     double sample_rate = 0.0;
-    double bpm = 150.0;
     double cur_beat = 0.0;
     bool is_playing = false;
 
     double gain = 0.0;
-    bool tempo_use_override = false;
+    bool use_song_tempo = true;
     double tempo_multiplier = 1.0;
-    double tempo_override = 150.0;
+    double custom_tempo = 150.0;
 
     // derived from gain property
     double linear_gain = 1.0;

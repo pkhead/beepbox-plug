@@ -3,6 +3,7 @@
 using namespace bbxplug;
 
 static const char *bool_enum_values[] = {"off", "on"};
+static const char *choice_enum_values[] = {"no", "yes"};
 static const char *synth_type_enum_values[BBXS_SYNTH_COUNT] = {
     "chip wave", "pulse width", "supersaw",    "harmonics", "picked string",
     "spectrum",  "FM",          "custom chip", "noise"};
@@ -58,16 +59,28 @@ const bbxs_param_info_s
         {
             .type = BBXS_PARAM_UINT8,
             .flags = BBXS_PARAM_FLAG_NO_AUTOMATION,
-            .name = "Force Tempo",
+            .name = "Use Song Tempo?",
             .group = "Control",
             .id = {'c', 't', 'T', 'm', 'p', 'M', 'o', 'd'},
             // there. fucking c++ compiler. Happy now?
 
             .min_value = 0,
             .max_value = 1,
-            .default_value = 0,
+            .default_value = 1,
 
-            .enum_values = bool_enum_values,
+            .enum_values = choice_enum_values,
+        },
+        {
+            .type = BBXS_PARAM_DOUBLE,
+            .name = "Custom Tempo",
+            .group = "Control",
+            .id = {'c', 't', 'T', 'm', 'p', 'O', 'v', 'r'},
+            // converting this to C++ was the worst idea ever
+
+            .min_value = 1.0,
+            .max_value = 500.0,
+            .default_value = 150.0,
+
         },
         {
             .type = BBXS_PARAM_DOUBLE,
@@ -80,19 +93,6 @@ const bbxs_param_info_s
             .min_value = 0.0,
             .max_value = 10.0,
             .default_value = 1.0,
-
-        },
-        {
-            .type = BBXS_PARAM_DOUBLE,
-            .flags = BBXS_PARAM_FLAG_NO_AUTOMATION,
-            .name = "Tempo Force Value",
-            .group = "Control",
-            .id = {'c', 't', 'T', 'm', 'p', 'O', 'v', 'r'},
-            // converting this to C++ was the worst idea ever
-
-            .min_value = 1.0,
-            .max_value = 500.0,
-            .default_value = 150.0,
 
         },
 };

@@ -224,12 +224,18 @@ void plugin::process_gui_event(const gui::event_data &event,
 }
 
 void plugin::on_device_event(const audio::device::event_data &ev) {
+    if (!gui_window) return;
+    gui::controller &control = gui_window->controller;
+
     switch (ev.type) {
-    case audio::device::EVENT_TYPE_PARAM_CHANGE:
-        if (gui_window) gui_window->controller.mark_param_dirty(ev.param_id);
+    [[likely]] case audio::device::EVENT_TYPE_PARAM_CHANGE:
+        control.mark_param_dirty(ev.param_id);
         break;
     case audio::device::EVENT_TYPE_RESTART:
-        if (gui_window) gui_window->controller.request_resync();
+        control.request_resync();
+        break;
+    case audio::device::EVENT_TYPE_TEMPO_CHANGE:
+        control.set_song_tempo(ev.new_tempo);
         break;
     }
 }
