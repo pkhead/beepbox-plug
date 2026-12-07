@@ -192,6 +192,12 @@ void instr_device::handle_param_value_event(
     // if the vibrato preset parameter change, also update the custom
     // vibrato parameters according to the new preset.
     [[unlikely]] case BBXPLUG_GSYNPARAM(VIBRATO_PRESET): {
+        // in Bitwig, undo-ing otherwise will cause the parameters to be set
+        // incorrectly due to feedback. this fixes it but at the cost of the
+        // parameters not being updated when adjusted by the generic GUI. oh
+        // well.
+        if (!is_vibrato_preset_touched) break;
+
         double value;
         if (!(get_param(ev.param_id, &value, ev.cookie) && value != ev.value))
             break;
@@ -199,7 +205,7 @@ void instr_device::handle_param_value_event(
         if ((int)ev.value == BBXS_VIBRATO_PRESET_CUSTOM) break;
 
         // begin parameter gestures if this parameter was just touched
-        if (is_vibrato_preset_touched && !sent_vibrato_param_gestures) {
+        if (!sent_vibrato_param_gestures) {
             sent_vibrato_param_gestures = true;
             clap_event_param_gesture_t gesture = {
                 .header =
@@ -242,6 +248,7 @@ void instr_device::handle_param_value_event(
 
 #define UPDATE_PARAM(PARAM)                                                    \
     update_ev.param_id = BBXPLUG_GSYNPARAM(PARAM);                             \
+    get_param(BBXPLUG_GSYNPARAM(PARAM), &update_ev.value, nullptr);            \
     out_events->try_push(out_events, &update_ev.header);                       \
     dispatch_event(                                                            \
         {.type = EVENT_TYPE_PARAM_CHANGE, .param_id = update_ev.param_id});
@@ -261,6 +268,8 @@ void instr_device::handle_param_value_event(
     [[unlikely]] case BBXPLUG_GSYNPARAM(VIBRATO_SPEED):
     [[unlikely]] case BBXPLUG_GSYNPARAM(VIBRATO_DELAY):
     [[unlikely]] case BBXPLUG_GSYNPARAM(VIBRATO_TYPE):
+        if (!is_vibrato_param_touched) break;
+
         double cur_preset;
         if (!get_param(BBXPLUG_GSYNPARAM(VIBRATO_PRESET), &cur_preset, nullptr))
             break;
@@ -268,7 +277,7 @@ void instr_device::handle_param_value_event(
         if ((int)cur_preset == BBXS_VIBRATO_PRESET_CUSTOM) break;
 
         // begin parameter gesture if touch began
-        if (is_vibrato_param_touched && !sent_vibrato_preset_gesture) {
+        if (!sent_vibrato_preset_gesture) {
             sent_vibrato_preset_gesture = true;
 
             clap_event_param_gesture_t gesture = {
