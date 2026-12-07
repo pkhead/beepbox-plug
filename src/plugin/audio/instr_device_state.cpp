@@ -341,7 +341,7 @@ bool instr_device::load_state(const clap_istream_t *stream) {
             load_new_state_on_process.store(true, std::memory_order_release);
         }
     } else {
-        bool s = !apply_state(&new_state);
+        bool s = apply_state(&new_state);
         free_state_load_allocations();
         if (!s) ERROR();
     }
